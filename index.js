@@ -37,10 +37,10 @@ export default {
         }`;
  const p1 = "https://generativelanguage.";
 const p2a = "googleapis.com";
-const p2b = "/v1beta/models/";
+const p2b = "/v1beta/models/"
 
-const p3 = "gemini-3.8-flash:generateContent?key=";
-
+    const p3 = "gemini-3.8-flash-lite:generateContent?key=";
+        
 const apiUrl = p1 + p2a + p2b + p3 + env.GEMINI_API_KEY;
 
         const apiResponse = await fetch(apiUrl, {
