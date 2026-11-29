@@ -35,8 +35,7 @@ export default {
           "correctAnswer": "A",
           "explanation": "✅ Correct Answer (A): [Explain clearly why the correct option is right].\\n\\n❌ Why other options are incorrect:\\n• Option [X]: [Explain why it is wrong].\\n• Option [Y]: [Explain why it is wrong].\\n• Option [Z]: [Explain why it is wrong]."
         }`;
-
-       const apiUrl = `https://googleapis.com{env.GEMINI_API_KEY}`;
+const apiUrl = `https://googleapis.com{env.GEMINI_API_KEY}`;
 
         const apiResponse = await fetch(apiUrl, {
           method: "POST",
