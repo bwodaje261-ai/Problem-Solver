@@ -35,9 +35,10 @@ export default {
           "correctAnswer": "A",
           "explanation": "✅ Correct Answer (A): [Explain clearly why the correct option is right].\\n\\n❌ Why other options are incorrect:\\n• Option [X]: [Explain why it is wrong].\\n• Option [Y]: [Explain why it is wrong].\\n• Option [Z]: [Explain why it is wrong]."
         }`;
-const baseUrl = "https://googleapis.com";
-const apiUrl = baseUrl + env.GEMINI_API_KEY;
-
+ const p1 = "https://generativelanguage.";
+const p2 = "://googleapis.com";
+const p3 = "gemini-2.5-flash:generateContent?key=";
+const apiUrl = p1 + p2 + p3 + env.GEMINI_API_KEY;
 
         const apiResponse = await fetch(apiUrl, {
           method: "POST",
