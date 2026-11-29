@@ -36,7 +36,9 @@ export default {
           "explanation": "✅ Correct Answer (A): [Explain clearly why the correct option is right].\\n\\n❌ Why other options are incorrect:\\n• Option [X]: [Explain why it is wrong].\\n• Option [Y]: [Explain why it is wrong].\\n• Option [Z]: [Explain why it is wrong]."
         }`;
  const p1 = "https://generativelanguage.";
-const p2 = "://googleapis.com";
+const p2a = "googleapis.com";
+const p2b = "/v1beta/models/";
+
 const p3 = "gemini-2.5-flash:generateContent?key=";
 const apiUrl = p1 + p2 + p3 + env.GEMINI_API_KEY;
 
