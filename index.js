@@ -40,7 +40,8 @@ const p2a = "googleapis.com";
 const p2b = "/v1beta/models/";
 
 const p3 = "gemini-2.5-flash:generateContent?key=";
-const apiUrl = p1 + p2 + p3 + env.GEMINI_API_KEY;
+
+const apiUrl = p1 + p2a + p2b + p3 + env.GEMINI_API_KEY;
 
         const apiResponse = await fetch(apiUrl, {
           method: "POST",
