@@ -80,7 +80,8 @@ async function handleTelegramWebhook(request, env) {
     const adminId = String(env.ADMIN_CHAT_ID || "").trim();
     if (!token || !adminId) return new Response("OK");
 
-    const tgApi = `https://telegram.org{token}`;
+    const tgApi = `https://api.telegram.org/bot${token}`;
+
 
     if (update.message && String(update.message.chat.id) !== adminId) {
       const studentId = update.message.chat.id;
