@@ -1,274 +1,465 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const VALID_PIN = "2026";
+
+    if (request.method === "POST" && url.pathname === "/telegram-webhook") {
+      return handleTelegramWebhook(request, env);
+    }
 
     if (request.method === "POST" && url.pathname === "/api/generate") {
       try {
-        const body = await request.json();
-        const { course, pin } = body;
+        const { department, domain, accessCode, deviceId } = await request.json();
+        const check = await verifyStudentAccess(accessCode, deviceId, env);
 
-        if (pin !== VALID_PIN) {
-          return new Response(JSON.stringify({ error: "ያስገቡት Access PIN ትክክል አይደለም! እባክዎ ትክክለኛውን ኮድ ያስገቡ።" }), {
+        if (!check.valid) {
+          return new Response(JSON.stringify({ error: check.message }), {
             status: 401,
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json" },
           });
         }
 
-        if (!env.GEMINI_API_KEY) {
-          return new Response(JSON.stringify({ error: "Cloudflare Settings ላይ GEMINI_API_KEY አልተገኘም! እባክዎ ስሙን ያረጋግጡ።" }), {
-            status: 500,
-            headers: { "Content-Type": "application/json" }
-          });
-        }
+        const questionData = await generateHealthQuestion(department, domain, env);
+        return new Response(JSON.stringify(questionData), {
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (err) {
+        return new Response(
+          JSON.stringify({ error: "ስህተት ተፈጥሯል፦ " + err.message }),
+          { status: 500, headers: { "Content-Type": "application/json" } }
+        );
+      }
+    }
 
-        const prompt = `Generate 1 unique, challenging clinical/scenario-based multiple-choice question strictly aligned with the Ethiopian Ministry of Education Pharmacy Exit Exam and EHPLE COC Blueprint on the course/topic: "${course}".
-        Return ONLY a valid JSON object with no markdown formatting, using this exact structure:
-        {
-          "question": "The clinical scenario or question text here",
-          "options": {
-            "A": "Option A text",
-            "B": "Option B text",
-            "C": "Option C text",
-            "D": "Option D text"
-          },
-          "correctAnswer": "A",
-          "explanation": "✅ Correct Answer (A): [Explain clearly why the correct option is right].\\n\\n❌ Why other options are incorrect:\\n• Option [X]: [Explain why it is wrong].\\n• Option [Y]: [Explain why it is wrong].\\n• Option [Z]: [Explain why it is wrong]."
-        }`;
- const p1 = "https://generativelanguage.";
-const p2a = "googleapis.com";
-const p2b = "/v1beta/models/"
+    return new Response(renderHTML(), {
+      headers: { "Content-Type": "text/html;charset=UTF-8" },
+    });
+  },
+};
 
-const p3 = "gemini-3.5-flash-lite:generateContent?key=";
-        
-const apiUrl = p1 + p2a + p2b + p3 + env.GEMINI_API_KEY;
 
-        const apiResponse = await fetch(apiUrl, {
+async function verifyStudentAccess(code, deviceId, env) {
+  if (!code || !deviceId) {
+    return { valid: false, message: "እባክዎ መጀመሪያ የይለፍ ቃል (Access Code) ያስገቡ።" };
+  }
+  const cleanCode = code.trim().toUpperCase();
+
+  if (env.PHARM_KV) {
+    const rawData = await env.PHARM_KV.get("CODE_" + cleanCode);
+    if (!rawData) {
+      return { valid: false, message: "ያስገቡት የይለፍ ቃል ትክክል አይደለም። 250 ብር ከፍለው አዲስ ኮድ ይውሰዱ።" };
+    }
+    const record = JSON.parse(rawData);
+    const now = Date.now();
+    const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+
+    if (!record.deviceId) {
+      record.deviceId = deviceId;
+      record.activatedAt = now;
+      await env.PHARM_KV.put("CODE_" + cleanCode, JSON.stringify(record));
+    } else if (record.deviceId !== deviceId) {
+      return { valid: false, message: "ይህ ኮድ በሌላ ስልክ ተይዟል! አንድ ኮድ ለአንድ ስልክ ብቻ ነው የሚያገለግለው።" };
+    }
+
+    if (now - record.activatedAt > thirtyDays) {
+      return { valid: false, message: "የ30 ቀን ጊዜዎ አልቋል። እባክዎ 250 ብር በመክፈል ያድሱ።" };
+    }
+    return { valid: true };
+  }
+
+  const fallback = (env.ACCESS_CODES || "PHARM250").split(",").map(c => c.trim().toUpperCase());
+  if (fallback.includes(cleanCode)) return { valid: true };
+  return { valid: false, message: "ያስገቡት ኮድ ትክክል አይደለም።" };
+}
+
+
+
+async function handleTelegramWebhook(request, env) {
+  try {
+    const update = await request.json();
+    const token = env.TELEGRAM_BOT_TOKEN;
+    const adminId = String(env.ADMIN_CHAT_ID || "").trim();
+    if (!token || !adminId) return new Response("OK");
+
+    const tgApi = `https://telegram.org{token}`;
+
+    if (update.message && String(update.message.chat.id) !== adminId) {
+      const studentId = update.message.chat.id;
+      const name = update.message.from.first_name || "ተማሪ";
+
+      if (update.message.photo || (update.message.text && update.message.text.length > 5)) {
+        await fetch(`${tgApi}/forwardMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: 0.9
-            }
-          })
+            chat_id: adminId,
+            from_chat_id: studentId,
+            message_id: update.message.message_id,
+          }),
         });
 
-        const data = await apiResponse.json();
-        const firstCandidate = data.candidates && data.candidates.at(0);
-
-        if (!apiResponse.ok || !firstCandidate) {
-          const apiErr = data.error ? data.error.message : "API ምላሽ አልሰጠም";
-          return new Response(JSON.stringify({ error: "API ስህተት: " + apiErr }), {
-            status: 500,
-            headers: { "Content-Type": "application/json" }
-          });
-        }
-
-        const generatedText = firstCandidate.content.parts.at(0).text;
-
-        return new Response(generatedText, {
-          headers: { "Content-Type": "application/json" }
+        await fetch(`${tgApi}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: adminId,
+            text: `💰 አዲስ ክፍያ ከ ${name} (ID: ${studentId})\n250 ብር መግባቱን ካረጋገጡ ይፍቀዱ፦`,
+            reply_markup: {
+              inline_keyboard: [[{ text: "✅ ፍቀድና ኮድ ላክ (Approve)", callback_data: `approve_${studentId}` }]],
+            },
+          }),
         });
 
-      } catch (err) {
-        return new Response(JSON.stringify({ error: "ስህተት ተፈጥሯል: " + err.message }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" }
+        await fetch(`${tgApi}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: studentId,
+            text: "✅ ደረሰኝዎ ደርሶናል! በጥቂት ደቂቃዎች ውስጥ የይለፍ ቃልዎ (Access Code) እዚሁ ይላክልዎታል።",
+          }),
         });
       }
     }
 
-const html = `<!DOCTYPE html>
+    if (update.callback_query && update.callback_query.data.startsWith("approve_")) {
+      const studentId = update.callback_query.data.split("_")[1];
+      const newCode = "HC" + Math.floor(100000 + Math.random() * 900000);
+
+      if (env.PHARM_KV) {
+        await env.PHARM_KV.put("CODE_" + newCode, JSON.stringify({ createdAt: Date.now() }));
+      }
+
+      await fetch(`${tgApi}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: studentId,
+          text: `🎉 ክፍያዎ ተረጋግጧል!\n\n🔑 የይለፍ ቃልዎ፦ \`${newCode}\`\n\n⚠️ ለ30 ቀን እና ለአንድ ስልክ ብቻ የሚያገለግል።`,
+          parse_mode: "Markdown",
+        }),
+      });
+
+      await fetch(`${tgApi}/editMessageText`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: adminId,
+          message_id: update.callback_query.message.message_id,
+          text: `✅ ተፈቅዷል! ኮድ (${newCode}) ለተማሪው ተልኳል።`,
+        }),
+      });
+    }
+  } catch (e) {}
+  return new Response("OK");
+}
+
+
+const HOST = ["generativelanguage", "googleapis", "com"].join(".");
+const API_BASE = "https://" + HOST + "/v1beta/models";
+
+async function generateHealthQuestion(department, domain, env) {
+  const apiKey = (env.GEMINI_API_KEY || env.GoogleGeminiApiKey || env.API_KEY || "").trim();
+  if (!apiKey) throw new Error("API Key በCloudflare Settings ውስጥ አልተጨመረም።");
+
+  const prompt = `Generate 1 challenging multiple-choice Ethiopian Health Professionals Licensing Exam (EHPLE / Exit Exam / COC) question strictly for:
+- Department / Profession: "${department}"
+- Blueprint Course / Domain: "${domain}"
+
+Rules:
+1. Tailor the clinical scenario, depth, and decision-making strictly to the scope of practice of a "${department}" graduate in Ethiopia.
+2. Include standard laboratory reference ranges whenever lab values are mentioned.
+3. For "optionReasons", clearly explain in order [A, B, C, D] why the correct option is right AND why each of the other 3 options is wrong.
+4. For "shortNotes", provide 3 concise, high-yield exam revision bullet points (key takeaways, drug of choice, or red flags) related to the topic.
+5. Return ONLY a valid JSON object without markdown.
+{
+  "question": "Detailed clinical or professional question here",
+  "options": ["Option A", "Option B", "Option C", "Option D"],
+  "correctIndex": 0,
+  "optionReasons": [
+    "Why A is correct or incorrect",
+    "Why B is correct or incorrect",
+    "Why C is correct or incorrect",
+    "Why D is correct or incorrect"
+  ],
+  "shortNotes": [
+    "High-yield note 1",
+    "High-yield note 2",
+    "High-yield note 3"
+  ]
+}`;
+
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  let lastError = null;
+
+  for (const currentModel of models) {
+    try {
+      const response = await fetch(`${API_BASE}/${currentModel}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
+        }),
+      });
+
+      if (!response.ok) throw new Error(`API Error: ${response.status}`);
+      const data = await response.json();
+      let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error("AI ባዶ መልስ ልኳል።");
+
+      const firstBrace = rawText.indexOf("{");
+      const lastBrace = rawText.lastIndexOf("}");
+      const parsed = JSON.parse(rawText.substring(firstBrace, lastBrace + 1));
+
+      if (parsed.question && Array.isArray(parsed.options)) return parsed;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+function renderHTML() {
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PHARMACY EHPLE Exit Exam and COC</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HEALTH EHPLE Exit Exam & COC</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #f0f4f8; margin: 0; padding: 16px; display: flex; justify-content: center; }
-    .card { background: white; border-radius: 16px; padding: 20px; width: 100%; max-width: 480px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-    .title-group { display: flex; align-items: center; gap: 12px; }
-    .icon { background: #e6f2f5; color: #007791; font-size: 28px; font-weight: bold; width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-    h1 { color: #007791; font-size: 18px; margin: 0; line-height: 1.3; }
-    .score-box { background: #e8f5e9; color: #2e7d32; padding: 8px 12px; border-radius: 10px; font-weight: bold; text-align: center; font-size: 14px; }
-    input, select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; margin-bottom: 12px; box-sizing: border-box; background: white; }
-    .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; background: linear-gradient(90deg, #008080, #006680); color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
-    .btn:disabled { opacity: 0.6; }
-    .next-btn { width: 100%; padding: 14px; border: none; border-radius: 10px; background: #0284c7; color: white; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 14px; display: none; }
-    .question-box { margin-top: 20px; display: none; }
-    .q-text { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 14px; line-height: 1.5; }
-    .option-btn { width: 100%; text-align: left; padding: 12px; margin-bottom: 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; font-size: 15px; cursor: pointer; transition: 0.2s; }
-    .option-btn.correct { background: #dcfce7; border-color: #22c55e; color: #14532d; font-weight: bold; }
-    .option-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #7f1d1d; }
-    .explanation { margin-top: 16px; padding: 14px; background: #f8fafc; border-left: 4px solid #007791; border-radius: 8px; font-size: 14px; line-height: 1.6; color: #1e293b; display: none; white-space: pre-line; }
-    .error-msg { color: #dc2626; font-size: 14px; margin-bottom: 10px; text-align: center; font-weight: 500; }
+    body { font-family: sans-serif; background: #f3f4f6; display: flex; justify-content: center; padding: 12px; margin: 0; }
+    .card { background: white; border-radius: 16px; padding: 18px; max-width: 460px; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    h1 { font-size: 16px; margin: 0; font-weight: 800; color: #0d9488; }
+    .score-box { background: #e6f4f1; color: #0f766e; padding: 6px 10px; border-radius: 10px; font-weight: 700; text-align: center; font-size: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px; }
+    input, select, button { width: 100%; padding: 12px; border-radius: 10px; font-size: 14px; margin-bottom: 10px; box-sizing: border-box; }
+    input, select { border: 1px solid #cbd5e1; background: #fff; color: #111827; font-weight: 500; }
+    select#deptSelect { border: 2px solid #0d9488; font-weight: 700; background: #f0fdfa; }
+    button.primary { background: linear-gradient(135deg, #0d9488, #026aa7); color: white; border: none; font-weight: 600; cursor: pointer; }
+    button.primary:disabled { background: #93c5fd; }
+    .pay-btn { background: #f0fdf4; color: #15803d; border: 1px dashed #22c55e; font-weight: 600; cursor: pointer; }
+    .payment-box { display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 13px; }
+    .acc-item { background: #fff; border: 1px solid #cbd5e1; padding: 8px; border-radius: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .copy-btn { width: auto; padding: 4px 8px; margin: 0; font-size: 12px; background: #e2e8f0; border: none; border-radius: 5px; }
+    .tg-link { display: block; text-align: center; background: #0088cc; color: white; text-decoration: none; padding: 10px; border-radius: 8px; font-weight: 600; margin-top: 8px; }
+    .question-text { font-size: 15px; line-height: 1.55; margin: 14px 0; font-weight: 600; color: #111827; }
+    .option-btn { text-align: left; background: #f9fafb; border: 1px solid #e5e7eb; margin-bottom: 8px; cursor: pointer; line-height: 1.4; }
+    .option-btn.correct { background: #dcfce7; border-color: #22c55e; color: #166534; font-weight: 600; }
+    .option-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    .explanation { background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; margin-top: 12px; font-size: 13px; border-radius: 10px; line-height: 1.5; }
+    .reason-item { padding: 6px 8px; border-radius: 6px; margin-bottom: 6px; }
+    .reason-right { background: #dcfce7; color: #14532d; border-left: 3px solid #16a34a; }
+    .reason-wrong { background: #fef2f2; color: #7f1d1d; border-left: 3px solid #dc2626; }
+    .notes-box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 10px 12px; margin-top: 10px; border-radius: 6px; color: #1e3a8a; }
+    .notes-box ul { margin: 6px 0 0 0; padding-left: 18px; }
+    .notes-box li { margin-bottom: 4px; }
+    .error-msg { color: #b91c1c; background: #fef2f2; padding: 10px; border-radius: 8px; font-size: 13px; }
   </style>
 </head>
-
 <body>
   <div class="card">
     <div class="header">
-      <div class="title-group">
-        <div class="icon">+</div>
-        <h1>PHARMACY<br>EHPLE Exit Exam and COC</h1>
-      </div>
-      <div class="score-box">Score<br><span id="score">0 / 0</span></div>
+      <h1>HEALTH EHPLE Exit Exam & COC</h1>
+      <div class="score-box" id="scoreBox">Score<br/>0 / 0</div>
     </div>
 
-    <input type="password" id="pinInput" placeholder="Enter Access PIN (የመግቢያ ኮድ ያስገቡ)" />
+    <button type="button" class="pay-btn" onclick="togglePay()">💳 የይለፍ ቃል የለኝም / በ250 ብር ለመመዝገብ ይጫኑ</button>
 
-    <select id="courseSelect">
-      <option value="All Ethiopian Pharmacy Exit Exam & EHPLE Blueprint Courses (Weighted Mix)">All Blueprint Courses (ሁሉም የፈተና ኮርሶች)</option>
-      
-      <optgroup label="1. Pharmaceutical Care (35%)">
-        <option value="Integrated Pharmacotherapeutics I-IV">Integrated Pharmacotherapeutics I–IV</option>
-        <option value="Internal Medicine Clerkship">Internal Medicine Clerkship</option>
-        <option value="Pediatrics Clerkship">Pediatrics Clerkship</option>
-        <option value="Ambulatory Care & Gynecology/Obstetrics Clerkship">Ambulatory Care & Gyn/Obs Clerkship</option>
-        <option value="Clinical Pharmacokinetics & Biopharmaceutics">Clinical Pharmacokinetics & Biopharmaceutics</option>
-      </optgroup>
+    <div id="paymentBox" class="payment-box">
+      <strong>የወርሃዊ ክፍያ መመሪያ (250 ብር ብቻ)</strong><br/><br/>
+      <div class="acc-item">
+        <div><strong>Telebirr 1:</strong> <span id="tb1">0939772943</span> (Berhan Wodaje)</div>
+        <button type="button" class="copy-btn" onclick="copyTxt('tb1')">Copy</button>
+      </div>
+      <div class="acc-item">
+        <div><strong>Telebirr 2:</strong> <span id="tb2">0907075069</span> (Berhan Wodaje)</div>
+        <button type="button" class="copy-btn" onclick="copyTxt('tb2')">Copy</button>
+      </div>
+      <div class="acc-item">
+        <div><strong>CBE:</strong> <span id="cbe">1000220905784</span> (Berhan Wodaje)</div>
+        <button type="button" class="copy-btn" onclick="copyTxt('cbe')">Copy</button>
+      </div>
+      <div>✅ ክፍያ እንደፈጸሙ ደረሰኙን (Screenshot) ከታች ባለው ቦት ይላኩ፤ ወዲያውኑ ኮድ ይላክልዎታል።</div>
+      <a href="https://t.me" target="_blank" class="tg-link">📩 ደረሰኝ በቴሌግራም ቦት ለመላክ ይጫኑ</a>
+    </div>
 
-      <optgroup label="2. Pharmaceutical Sciences & Technology (42.5%)">
-        <option value="Pharmacology I & II">Pharmacology I & II</option>
-        <option value="Medicinal Chemistry I & II">Medicinal Chemistry I & II</option>
-        <option value="Pharmaceutical Analysis I & II">Pharmaceutical Analysis I & II</option>
-        <option value="Physical Pharmacy & Pharmaceutics I & II">Physical Pharmacy & Pharmaceutics I & II</option>
-        <option value="Pharmacognosy & Alternative Medicine">Pharmacognosy & Alternative Medicine</option>
-        <option value="Industrial Pharmacy & Quality Assurance">Industrial Pharmacy & Quality Assurance</option>
-      </optgroup>
+    <label for="accessCodeInput">🔑 የይለፍ ቃል (Access Code)</label>
+    <input type="text" id="accessCodeInput" placeholder="የይለፍ ቃል እዚህ ያስገቡ..." />
 
-      <optgroup label="3. Dispensing & Drug Information Services (13.75%)">
-        <option value="Pharmaceutics, Compounding & Dispensing">Pharmaceutics, Compounding & Dispensing</option>
-        <option value="Drug Information Services (DIS) & Evidence-Based Medicine">Drug Information Services (DIS) & EBM</option>
-        <option value="Pharmaceutical Calculations">Pharmaceutical Calculations</option>
-        <option value="Social Pharmacy & Patient Counseling">Social Pharmacy & Patient Counseling</option>
-      </optgroup>
-
-      <optgroup label="4. Pharmaceutical Supply Management (6.25%)">
-        <option value="Drug Supply Chain Management (SCM) & Inventory Control">Drug Supply Chain Management (SCM)</option>
-        <option value="Medical Supplies, Equipment & Reagents">Medical Supplies, Equipment & Reagents</option>
-      </optgroup>
-
-      <optgroup label="5. Pharmacy Law, Ethics & Management (2.5%)">
-        <option value="Pharmacy Law, Ethics & Regulatory Affairs">Pharmacy Law, Ethics & Regulatory Affairs</option>
-        <option value="Pharmacy Management & Health Economics">Pharmacy Management & Health Economics</option>
-      </optgroup>
+    <label for="deptSelect">1. የትምህርት ክፍል ይምረጡ (Department)</label>
+    <select id="deptSelect" onchange="updateDomains()">
+      <option value="Pharmacy">💊 Pharmacy (ፋርማሲ)</option>
+      <option value="Medicine">🩺 Medicine (ህክምና)</option>
+      <option value="Nursing">💉 Nursing (ነርሲንግ)</option>
+      <option value="Midwifery">🤰 Midwifery (ሚድዋይፈሪ)</option>
+      <option value="Anesthesia">😷 Anesthesia (አንስቴዢያ)</option>
     </select>
 
-    <div id="errorMsg" class="error-msg"></div>
+    <label for="domainSelect">2. የፈተና ዘርፍ ይምረጡ (Blueprint Domain)</label>
+    <select id="domainSelect"></select>
 
-    <button id="generateBtn" class="btn" onclick="generateQuestion()">Generate Question</button>
-
-    <div id="questionBox" class="question-box">
-      <div id="qText" class="q-text"></div>
-      <div id="optionsContainer"></div>
-      <div id="explanationBox" class="explanation"></div>
-      <button id="nextBtn" class="next-btn" onclick="generateQuestion()">Next Question ➔</button>
-    </div>
+    <button id="generateBtn" class="primary" onclick="generateQuestion()">Generate Question</button>
+    <div id="quizContainer"></div>
   </div>
 
+
   <script>
-    let score = 0;
-    let total = 0;
-    let isAnswered = false;
+    const BLUEPRINTS = {
+      Pharmacy: [
+        "Patient Care (Pharmacotherapy, Clinical Pharmacy & Internal Medicine) - 53%",
+        "Hospital Pharmacy & Dispensing Practice",
+        "Drug Information Service (DIS) & Literature Evaluation",
+        "Pharmacy Ethics, Jurisprudence & Regulatory Law (EFDA)",
+        "Drug Supply Management, Logistics & Social/Administrative Pharmacy - 19%",
+        "Drug Manufacturing, Compounding & Pharmaceutics - 13%",
+        "Pharmacology, Toxicology & Pathophysiology - 8%",
+        "Pharmaceutical Chemistry, Quality Control & Analysis - 4%",
+        "Pharmacognosy & Complementary/Alternative Medicine - 3%"
+      ],
+      Medicine: [
+        "Internal Medicine & Dermatology - 30%",
+        "Surgery, Orthopedics, Ophthalmology & ENT - 25%",
+        "Pediatrics & Child Health - 20%",
+        "Gynecology & Obstetrics - 15%",
+        "Psychiatry & Behavioral Science - 5%",
+        "Public Health, Epidemiology & Medical Ethics - 5%"
+      ],
+      Nursing: [
+        "Medical-Surgical Nursing (Adult Health) - 35%",
+        "Maternal & Reproductive Health Nursing - 20%",
+        "Pediatric & Child Health Nursing - 15%",
+        "Fundamentals of Nursing, Ethics & Leadership - 12%",
+        "Psychiatric & Mental Health Nursing - 10%",
+        "Community Health Nursing & Epidemiology - 8%"
+      ],
+      Midwifery: [
+        "Intrapartum Care, Normal & Abnormal Labor/Delivery - 30%",
+        "Antenatal Care (ANC) & Normal/High-Risk Pregnancy - 25%",
+        "Postnatal Care (PNC) & Essential Newborn Care - 15%",
+        "Obstetric & Gynecological Emergencies - 15%",
+        "Gynecology, Family Planning & STIs - 10%",
+        "Reproductive Health, Ethics & Community Midwifery - 5%"
+      ],
+      Anesthesia: [
+        "General Anesthesia, Airway Management & Pharmacology - 30%",
+        "Preoperative Assessment, Optimization & Physiology - 20%",
+        "Regional Anesthesia & Acute/Chronic Pain Management - 15%",
+        "Obstetric & Pediatric Anesthesia - 15%",
+        "Critical Care, Trauma, Resuscitation & Emergencies - 15%",
+        "Anesthesia Equipment, Safety & Professional Ethics - 5%"
+      ]
+    };
+
+    let score = 0, total = 0, answered = false;
+
+    function updateDomains() {
+      const dept = document.getElementById("deptSelect").value;
+      const domainSelect = document.getElementById("domainSelect");
+      const list = BLUEPRINTS[dept] || [];
+      domainSelect.innerHTML = list.map(d => '<option value="' + d + '">' + d + '</option>').join("");
+      localStorage.setItem("health_dept", dept);
+    }
+
+    function getDeviceId() {
+      let id = localStorage.getItem("pharm_device_id");
+      if (!id) {
+        id = "DEV-" + Math.random().toString(36).substring(2, 12) + Date.now();
+        localStorage.setItem("pharm_device_id", id);
+      }
+      return id;
+    }
+
+    window.onload = () => {
+      const savedCode = localStorage.getItem("pharm_access_code");
+      if (savedCode) document.getElementById("accessCodeInput").value = savedCode;
+      const savedDept = localStorage.getItem("health_dept");
+      if (savedDept && BLUEPRINTS[savedDept]) {
+        document.getElementById("deptSelect").value = savedDept;
+      }
+      updateDomains();
+    };
+
+    function togglePay() {
+      const b = document.getElementById("paymentBox");
+      b.style.display = b.style.display === "block" ? "none" : "block";
+    }
+
+    function copyTxt(id) {
+      navigator.clipboard.writeText(document.getElementById(id).innerText);
+      alert("ተቀድቷል!");
+    }
 
     async function generateQuestion() {
-      const pin = document.getElementById("pinInput").value.trim();
-      const course = document.getElementById("courseSelect").value;
-      const errorMsg = document.getElementById("errorMsg");
       const btn = document.getElementById("generateBtn");
-      const nextBtn = document.getElementById("nextBtn");
-      const qBox = document.getElementById("questionBox");
-      const expBox = document.getElementById("explanationBox");
+      const container = document.getElementById("quizContainer");
+      const department = document.getElementById("deptSelect").value;
+      const domain = document.getElementById("domainSelect").value;
+      const accessCode = document.getElementById("accessCodeInput").value.trim();
 
-      errorMsg.textContent = "";
-      if (!pin) {
-        errorMsg.textContent = "እባክዎ መጀመሪያ Access PIN ያስገቡ!";
+      if (!accessCode) {
+        container.innerHTML = '<div class="error-msg">እባክዎ መጀመሪያ የይለፍ ቃል (Access Code) ያስገቡ።</div>';
         return;
       }
 
+      localStorage.setItem("pharm_access_code", accessCode);
       btn.disabled = true;
-      btn.textContent = "ጥያቄ በማዘጋጀት ላይ...";
-      nextBtn.disabled = true;
-      nextBtn.textContent = "በማዘጋጀት ላይ...";
-      expBox.style.display = "none";
-      isAnswered = false;
+      btn.textContent = "ጥያቄ በማመንጨት ላይ...";
+      container.innerHTML = "";
+      answered = false;
 
       try {
         const res = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ course, pin })
+          body: JSON.stringify({ department, domain, accessCode, deviceId: getDeviceId() })
         });
-
         const data = await res.json();
-
-        if (!res.ok || data.error) {
-          throw new Error(data.error || "ጥያቄ ማምጣት አልተቻለም");
-        }
-
-        document.getElementById("qText").textContent = data.question;
-        const container = document.getElementById("optionsContainer");
-        container.innerHTML = "";
-
-        ["A", "B", "C", "D"].forEach(letter => {
-          const optBtn = document.createElement("button");
-          optBtn.className = "option-btn";
-          optBtn.textContent = letter + ". " + data.options[letter];
-          optBtn.onclick = () => selectAnswer(optBtn, letter, data.correctAnswer, data.explanation);
-          container.appendChild(optBtn);
-        });
-
-        qBox.style.display = "block";
-        nextBtn.style.display = "none";
+        if (!res.ok || data.error) throw new Error(data.error);
+        renderQuestion(data);
       } catch (err) {
-        errorMsg.textContent = "ስህተት ተፈጥሯል: " + err.message;
+        container.innerHTML = '<div class="error-msg">' + err.message + '</div>';
       } finally {
         btn.disabled = false;
         btn.textContent = "Generate Question";
-        nextBtn.disabled = false;
-        nextBtn.textContent = "Next Question ➔";
       }
     }
 
-    function selectAnswer(selectedBtn, chosenLetter, correctLetter, explanation) {
-      if (isAnswered) return;
-      isAnswered = true;
+    function renderQuestion(data) {
+      const letters = ["A", "B", "C", "D"];
+      const opts = data.options.map((o, i) =>
+        '<button class="option-btn" onclick="checkAns(this,' + i + ',' + data.correctIndex + ')"><strong>' + letters[i] + '.</strong> ' + o + '</button>'
+      ).join("");
+
+      const reasons = (data.optionReasons || []).map((r, i) => {
+        const isRight = i === data.correctIndex;
+        const cls = isRight ? "reason-item reason-right" : "reason-item reason-wrong";
+        const icon = isRight ? "✅" : "❌";
+        return '<div class="' + cls + '">' + icon + ' <strong>' + letters[i] + ':</strong> ' + r + '</div>';
+      }).join("");
+
+      const notes = (data.shortNotes || []).map(n => '<li>' + n + '</li>').join("");
+
+      document.getElementById("quizContainer").innerHTML =
+        '<div class="question-text">' + data.question + '</div><div id="opts">' + opts + '</div>' +
+        '<div id="exp" class="explanation" style="display:none;">' +
+        '<strong>📊 የምርጫዎች ትንታኔ (Option Analysis):</strong><br/><br/>' + reasons +
+        (notes ? '<div class="notes-box"><strong>📝 አጫጭር ማስታወሻዎች (Short Notes):</strong><ul>' + notes + '</ul></div>' : '') +
+        '</div>';
+    }
+
+    function checkAns(btn, idx, correct) {
+      if (answered) return;
+      answered = true;
       total++;
-
-      const allBtns = document.querySelectorAll(".option-btn");
-      if (chosenLetter === correctLetter) {
-        selectedBtn.classList.add("correct");
-        score++;
-      } else {
-        selectedBtn.classList.add("wrong");
-        allBtns.forEach((b, idx) => {
-          const l = ["A", "B", "C", "D"][idx];
-          if (l === correctLetter) b.classList.add("correct");
-        });
-      }
-
-      document.getElementById("score").textContent = score + " / " + total;
-      const expBox = document.getElementById("explanationBox");
-      expBox.textContent = explanation;
-      expBox.style.display = "block";
-      
-      const nextBtn = document.getElementById("nextBtn");
-      nextBtn.style.display = "block";
-      nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      document.querySelectorAll("#opts .option-btn").forEach((b, i) => {
+        b.disabled = true;
+        if (i === correct) b.classList.add("correct");
+      });
+      if (idx === correct) score++; else btn.classList.add("wrong");
+      document.getElementById("scoreBox").innerHTML = "Score<br/>" + score + " / " + total;
+      document.getElementById("exp").style.display = "block";
     }
   </script>
 </body>
 </html>`;
-
-    return new Response(html, {
-      headers: { "Content-Type": "text/html;charset=UTF-8" }
-    });
-  }
-};
-
-
-  
+}
