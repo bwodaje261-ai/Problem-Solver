@@ -153,7 +153,6 @@ async function handleTelegramWebhook(request, env) {
   return new Response("OK");
 }
 
-
 const API_BASE = "https://googleapis.com";
 
 async function generateHealthQuestion(department, domain, env) {
