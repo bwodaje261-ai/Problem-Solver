@@ -153,7 +153,7 @@ async function handleTelegramWebhook(request, env) {
   return new Response("OK");
 }
 
-const API_BASE = "https://googleapis.com";
+const API_BASE = "https://generativelanguage." + "://googleapis.com";
 
 async function generateHealthQuestion(department, domain, env) {
   const apiKey = (env.GEMINI_API_KEY || env.GoogleGeminiApiKey || env.API_KEY || "").trim();
