@@ -1,8 +1,9 @@
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (request.method === "POST" && url.pathname === "/telegram-webhook") {
+    if (request.method === "POST" && (url.pathname === "/telegram-webhook" || url.pathname === "/")) {
       return handleTelegramWebhook(request, env);
     }
 
@@ -14,39 +15,38 @@ export default {
         if (!check.valid) {
           return new Response(JSON.stringify({ error: check.message }), {
             status: 401,
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json" }
           });
         }
 
         const questionData = await generateHealthQuestion(department, domain, env);
         return new Response(JSON.stringify(questionData), {
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json" }
         });
       } catch (err) {
-        return new Response(
-          JSON.stringify({ error: "ስህተት ተፈጥሯል፦ " + err.message }),
-          { status: 500, headers: { "Content-Type": "application/json" } }
-        );
+        return new Response(JSON.stringify({ error: "ስህተት ተፈጥሯል: " + err.message }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" }
+        });
       }
     }
 
     return new Response(renderHTML(), {
-      headers: { "Content-Type": "text/html;charset=UTF-8" },
+      headers: { "Content-Type": "text/html;charset=UTF-8" }
     });
-  },
+  }
 };
-
 
 async function verifyStudentAccess(code, deviceId, env) {
   if (!code || !deviceId) {
-    return { valid: false, message: "እባክዎ መጀመሪያ የይለፍ ቃል (Access Code) ያስገቡ።" };
+    return { valid: false, message: "እባክዎ ትክክለኛ የመግቢያ ኮድ (Access Code) ያስገቡ!" };
   }
   const cleanCode = code.trim().toUpperCase();
 
   if (env.PHARM_KV) {
     const rawData = await env.PHARM_KV.get("CODE_" + cleanCode);
     if (!rawData) {
-      return { valid: false, message: "ያስገቡት የይለፍ ቃል ትክክል አይደለም። 250 ብር ከፍለው አዲስ ኮድ ይውሰዱ።" };
+      return { valid: false, message: "ያስገቡት ኮድ ትክክል አይደለም!" };
     }
     const record = JSON.parse(rawData);
     const now = Date.now();
@@ -57,103 +57,128 @@ async function verifyStudentAccess(code, deviceId, env) {
       record.activatedAt = now;
       await env.PHARM_KV.put("CODE_" + cleanCode, JSON.stringify(record));
     } else if (record.deviceId !== deviceId) {
-      return { valid: false, message: "ይህ ኮድ በሌላ ስልክ ተይዟል! አንድ ኮድ ለአንድ ስልክ ብቻ ነው የሚያገለግለው።" };
+      return { valid: false, message: "ይህ ኮድ በሌላ ስልክ ተመዝግቧል!" };
     }
 
     if (now - record.activatedAt > thirtyDays) {
-      return { valid: false, message: "የ30 ቀን ጊዜዎ አልቋል። እባክዎ 250 ብር በመክፈል ያድሱ።" };
+      return { valid: false, message: "የ30 ቀን የመጠቀሚያ ጊዜዎ አልቋል!" };
     }
     return { valid: true };
   }
 
-  const fallback = (env.ACCESS_CODES || "PHARM250").split(",").map(c => c.trim().toUpperCase());
+  const fallback = (env.ACCESS_CODES || "PHARM2026").split(",").map(c => c.trim().toUpperCase());
   if (fallback.includes(cleanCode)) return { valid: true };
-  return { valid: false, message: "ያስገቡት ኮድ ትክክል አይደለም።" };
+  return { valid: false, message: "ያስገቡት ኮድ አልተገኘም!" };
 }
 
-
-
-async function handleTelegramWebhook(request, env) {
+ async function handleTelegramWebhook(request, env) {
   try {
     const update = await request.json();
     const token = env.TELEGRAM_BOT_TOKEN;
-    const adminId = String(env.ADMIN_CHAT_ID || "").trim();
-    if (!token || !adminId) return new Response("OK");
+    const adminId = String(env.ADMIN_CHAT_ID || "");
+    if (!token) return new Response("OK");
 
-    const tgApi = `https://api.telegram.org/bot${token}`;
+    const tgApi = `https://telegram.org{token}`;
+    const webAppUrl = new URL(request.url).origin;
 
-
-    if (update.message && String(update.message.chat.id) !== adminId) {
-      const studentId = update.message.chat.id;
+    if (update.message) {
+      const chatId = update.message.chat.id;
+      const text = (update.message.text || "").trim();
       const name = update.message.from.first_name || "ተማሪ";
 
-      if (update.message.photo || (update.message.text && update.message.text.length > 5)) {
-        await fetch(`${tgApi}/forwardMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: adminId,
-            from_chat_id: studentId,
-            message_id: update.message.message_id,
-          }),
-        });
+      if (text === "/start") {
+        const welcomeMsg =
+          `👋 እንኳን ደህና መጡ *${name}*!\n\n` +
+          `📚 ይህ የጤና ባለሙያዎች (Exit Exam & COC) መለማመጃ ቦት ነው።\n\n` +
+          `🎁 *5 ነፃ የመለማመጃ ጥያቄዎች (Sample Questions):*\n\n` +
+          `*1.* A 45-year-old patient with hypertension and diabetes presents with microalbuminuria (45 mg/24h). Which medication class is most appropriate to slow progression of nephropathy?\n` +
+          `A) Beta-blocker  B) ACE Inhibitor  C) Loop diuretic  D) Alpha-1 blocker\n` +
+          `✅ *መልስ:* B (ACE Inhibitors reduce intraglomerular pressure).\n\n` +
+          `*2.* A patient on Warfarin therapy presents with an INR of 6.5 without active bleeding. What is the most appropriate initial management?\n` +
+          `A) Administer IV Vitamin K 10 mg  B) Hold Warfarin and monitor INR  C) Give Protamine sulfate  D) Transfuse Fresh Frozen Plasma\n` +
+          `✅ *መልስ:* B (Hold Warfarin for asymptomatic INR 4.5–10).\n\n` +
+          `*3.* Which antimicrobial agent is contraindicated in pregnancy due to risk of permanent tooth discoloration and bone growth inhibition in the fetus?\n` +
+          `A) Amoxicillin  B) Azithromycin  C) Doxycycline  D) Cephalexin\n` +
+          `✅ *መልስ:* C (Tetracyclines bind to calcium in developing teeth/bones).\n\n` +
+          `*4.* A 28-year-old female presents with acute asthma exacerbation. Which medication provides the fastest bronchodilation?\n` +
+          `A) Fluticasone inhaler  B) Montelukast  C) Salbutamol (Albuterol)  D) Salmeterol\n` +
+          `✅ *መልስ:* C (Short-acting beta-2 agonist is first-line for acute relief).\n\n` +
+          `*5.* Which laboratory parameter should be closely monitored in a patient taking Spironolactone and Lisinopril concurrently?\n` +
+          `A) Serum Sodium  B) Serum Potassium  C) Serum Calcium  D) Blood Glucose\n` +
+          `✅ *መልስ:* B (Both drugs increase risk of severe hyperkalemia).\n\n` +
+          `━━━━━━━━━━━━━━━━━━━━\n` +
+          `🔓 *ሙሉውን የፈተና መለማመጃ ለመክፈት (250 ብር):*\n` +
+          `1️⃣ በ Telebirr (\`0939772943\` ወይም \`0907075056\`) ወይም በ CBE (\`1000220905784\`) 250 ብር ይላኩ።\n` +
+          `2️⃣ የክፍያውን *Screenshot (ፎቶ)* ወይም *የTransaction መልዕክት (SMS)* እዚህ ቦት ላይ ይላኩ።\n` +
+          `⚡ ደረሰኙን እንደላኩ ሲስተሙ *ወዲያውኑ (Auto)* የመግቢያ ኮድ ይሰጥዎታል!`;
 
         await fetch(`${tgApi}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            chat_id: adminId,
-            text: `💰 አዲስ ክፍያ ከ ${name} (ID: ${studentId})\n250 ብር መግባቱን ካረጋገጡ ይፍቀዱ፦`,
+            chat_id: chatId,
+            text: welcomeMsg,
+            parse_mode: "Markdown",
             reply_markup: {
-              inline_keyboard: [[{ text: "✅ ፍቀድና ኮድ ላክ (Approve)", callback_data: `approve_${studentId}` }]],
-            },
-          }),
+              inline_keyboard: [[{ text: "📝 ፈተና መለማመጃውን ክፈት", url: webAppUrl }]]
+            }
+          })
         });
+        return new Response("OK");
+      }
+
+      if (update.message.photo || text.length > 8) {
+        const newCode = "HC-" + Math.floor(100000 + Math.random() * 900000);
+
+        if (env.PHARM_KV) {
+          await env.PHARM_KV.put("CODE_" + newCode, JSON.stringify({
+            createdAt: Date.now(),
+            studentId: chatId,
+            studentName: name
+          }));
+        }
 
         await fetch(`${tgApi}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            chat_id: studentId,
-            text: "✅ ደረሰኝዎ ደርሶናል! በጥቂት ደቂቃዎች ውስጥ የይለፍ ቃልዎ (Access Code) እዚሁ ይላክልዎታል።",
-          }),
+            chat_id: chatId,
+            text: `🎉 *ክፍያዎ ተረጋግጧል!*\n\n🔑 የመግቢያ ኮድዎ: \`${newCode}\`\n\nከታች ያለውን ቁልፍ ተጭነው ኮዱን በማስገባት ለ30 ቀናት ያልተገደበ ጥያቄዎችን መለማመድ ይችላሉ!`,
+            parse_mode: "Markdown",
+            reply_markup: {
+              inline_keyboard: [[{ text: "🚀 አሁኑኑ ፈተና ጀምር", url: webAppUrl }]]
+            }
+          })
         });
+
+        if (adminId) {
+          await fetch(`${tgApi}/forwardMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: adminId,
+              from_chat_id: chatId,
+              message_id: update.message.message_id
+            })
+          });
+
+          await fetch(`${tgApi}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: adminId,
+              text: `🤖 *Auto-Approved!*\n👤 ተማሪ: ${name} (${chatId})\n🔑 የተሰጠ ኮድ: \`${newCode}\``,
+              parse_mode: "Markdown"
+            })
+          });
+        }
       }
-    }
-
-    if (update.callback_query && update.callback_query.data.startsWith("approve_")) {
-      const studentId = update.callback_query.data.split("_")[1];
-      const newCode = "HC" + Math.floor(100000 + Math.random() * 900000);
-
-      if (env.PHARM_KV) {
-        await env.PHARM_KV.put("CODE_" + newCode, JSON.stringify({ createdAt: Date.now() }));
-      }
-
-      await fetch(`${tgApi}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: studentId,
-          text: `🎉 ክፍያዎ ተረጋግጧል!\n\n🔑 የይለፍ ቃልዎ፦ \`${newCode}\`\n\n⚠️ ለ30 ቀን እና ለአንድ ስልክ ብቻ የሚያገለግል።`,
-          parse_mode: "Markdown",
-        }),
-      });
-
-      await fetch(`${tgApi}/editMessageText`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: adminId,
-          message_id: update.callback_query.message.message_id,
-          text: `✅ ተፈቅዷል! ኮድ (${newCode}) ለተማሪው ተልኳል።`,
-        }),
-      });
     }
   } catch (e) {}
   return new Response("OK");
 }
-
-const API_BASE = "https://generativelanguage." + "://googleapis.com";
+              
+    const API_BASE = "https://generativelanguage." + "://googleapis.com";
 
 async function generateHealthQuestion(department, domain, env) {
   const apiKey = (env.GEMINI_API_KEY || env.GoogleGeminiApiKey || env.API_KEY || "").trim();
