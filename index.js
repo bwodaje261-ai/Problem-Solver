@@ -253,3 +253,178 @@ const QUESTIONS_GROUP_A = {
 console.log('✅ Part 3 Loaded: Questions Group A Ready.');
 
 
+// ==========================================
+// PART 4: FREE QUESTIONS & SHORT NOTES (GROUP B: 4 DEPTS)
+// ==========================================
+
+const QUESTIONS_GROUP_B = {
+  public_health: [
+    {
+      q: "1. Which epidemiological measure quantifies the risk of developing a disease over a specified period of time?",
+      options: ["A. Point prevalence", "B. Cumulative incidence", "C. Odds ratio", "D. Case fatality rate"],
+      answer: "B",
+      note: "📝 *Short Note:* Cumulative incidence measures the proportion of a disease-free population that develops the condition over a defined period."
+    },
+    {
+      q: "2. What is the first-line treatment for severe acute malnutrition (SAM) without medical complications in children over 6 months?",
+      options: ["A. F-75 therapeutic milk", "B. Ready-to-Use Therapeutic Food (RUTF)", "C. IV Dextrose 10%", "D. Oral Rehydration Salts (ORS)"],
+      answer: "B",
+      note: "📝 *Short Note:* Uncomplicated SAM is managed at the outpatient therapeutic program (OTP) using RUTF (like Plumpy'Nut) and routine antibiotics."
+    },
+    {
+      q: "3. Which study design is best suited for investigating rare diseases?",
+      options: ["A. Cohort study", "B. Case-control study", "C. Cross-sectional study", "D. Randomized controlled trial"],
+      answer: "B",
+      note: "📝 *Short Note:* Case-control studies start by identifying individuals with the disease (cases) and comparing their past exposures to controls."
+    },
+    {
+      q: "4. What is the primary vector for transmitting Yellow Fever and Dengue viruses?",
+      options: ["A. Anopheles mosquito", "B. Culex mosquito", "C. Aedes aegypti mosquito", "D. Sandfly"],
+      answer: "C",
+      note: "📝 *Short Note:* Aedes aegypti is a daytime-biting mosquito responsible for transmitting arboviruses including Yellow Fever, Dengue, and Zika."
+    },
+    {
+      q: "5. Which waterborne disease is classically characterized by painless, profuse 'rice-water' stools?",
+      options: ["A. Shigellosis", "B. Cholera", "C. Typhoid fever", "D. Giardiasis"],
+      answer: "B",
+      note: "📝 *Short Note:* Vibrio cholerae produces cholera toxin, causing massive isotonic fluid loss leading to severe dehydration and rice-water stools."
+    }
+  ],
+  medicine: [
+    {
+      q: "1. Which ECG finding is the hallmark of an acute ST-elevation myocardial infarction (STEMI)?",
+      options: ["A. Prolonged PR interval", "B. Convex ST-segment elevation", "C. Diffuse U waves", "D. Delta waves"],
+      answer: "B",
+      note: "📝 *Short Note:* Convex (tombstone) ST-segment elevation in two or more contiguous leads indicates acute transmural myocardial injury."
+    },
+    {
+      q: "2. What is the first-line treatment for an acute exacerbation of bronchial asthma?",
+      options: ["A. Oral Prednisolone", "B. Inhaled Salbutamol (SABA)", "C. Montelukast", "D. Inhaled Salmeterol"],
+      answer: "B",
+      note: "📝 *Short Note:* Short-acting beta-2 agonists (SABA) like Salbutamol provide rapid bronchodilation within minutes during acute asthma attacks."
+    },
+    {
+      q: "3. Which clinical triad is characteristic of Diabetic Ketoacidosis (DKA)?",
+      options: ["A. Hyperglycemia, ketonemia, metabolic acidosis", "B. Hypoglycemia, alkalosis, hyponatremia", "C. Hyperglycemia, hyperosmolarity, no ketosis", "D. Hypertension, bradycardia, bradypnea"],
+      answer: "A",
+      note: "📝 *Short Note:* DKA is defined by blood glucose >250 mg/dL, elevated blood/urine ketones, and high anion gap metabolic acidosis (pH <7.3)."
+    },
+    {
+      q: "4. Which murmur is best heard at the cardiac apex with the patient in the left lateral decubitus position?",
+      options: ["A. Aortic stenosis", "B. Mitral stenosis", "C. Pulmonary regurgitation", "D. Tricuspid stenosis"],
+      answer: "B",
+      note: "📝 *Short Note:* Mitral stenosis produces a low-pitched mid-diastolic rumbling murmur best heard with the bell of the stethoscope at the apex."
+    },
+    {
+      q: "5. What is the initial diagnostic imaging of choice in a patient presenting with suspected acute stroke?",
+      options: ["A. Brain MRI with contrast", "B. Non-contrast CT scan of the head", "C. Cerebral angiography", "D. Carotid Doppler ultrasound"],
+      answer: "B",
+      note: "📝 *Short Note:* Non-contrast head CT is fast and immediately rules out intracranial hemorrhage before considering thrombolytic therapy (tPA)."
+    }
+  ],
+  anesthesia: [
+    {
+      q: "1. Which intravenous anesthetic agent is most likely to cause adrenal suppression even after a single induction dose?",
+      options: ["A. Propofol", "B. Ketamine", "C. Etomidate", "D. Thiopental"],
+      answer: "C",
+      note: "📝 *Short Note:* Etomidate inhibits 11-beta-hydroxylase, temporarily suppressing cortisol synthesis, though it preserves hemodynamic stability."
+    },
+    {
+      q: "2. What is the primary mechanism of action of local anesthetics like Lidocaine?",
+      options: ["A. Blockade of voltage-gated potassium channels", "B. Blockade of voltage-gated sodium channels", "C. Activation of GABA-A receptors", "D. Inhibition of NMDA receptors"],
+      answer: "B",
+      note: "📝 *Short Note:* Local anesthetics bind to intracellular voltage-gated Na+ channels, preventing depolarization and nerve impulse conduction."
+    },
+    {
+      q: "3. Which neuromuscular blocking agent is depolarizing and can trigger Malignant Hyperthermia?",
+      options: ["A. Rocuronium", "B. Vecuronium", "C. Succinylcholine", "D. Atracurium"],
+      answer: "C",
+      note: "📝 *Short Note:* Succinylcholine depolarizes the motor end-plate and can cause hyperkalemia and malignant hyperthermia in susceptible patients."
+    },
+    {
+      q: "4. What is the specific drug used to treat Malignant Hyperthermia?",
+      options: ["A. Dantrolene", "B. Sugammadex", "C. Neostigmine", "D. Atropine"],
+      answer: "A",
+      note: "📝 *Short Note:* Dantrolene binds to ryanodine receptors (RYR1) in skeletal muscle, inhibiting calcium release from the sarcoplasmic reticulum."
+    },
+    {
+      q: "5. Which Mallampati class indicates that only the hard palate is visible during airway assessment?",
+      options: ["A. Class I", "B. Class II", "C. Class III", "D. Class IV"],
+      answer: "D",
+      note: "📝 *Short Note:* Mallampati Class IV means the soft palate is not visible at all, predicting a potentially difficult endotracheal intubation."
+    }
+  ],
+  optometry: [
+    {
+      q: "1. Which refractive error occurs when parallel light rays focus in front of the retina?",
+      options: ["A. Hyperopia", "B. Myopia", "C. Presbyopia", "D. Aphakia"],
+      answer: "B",
+      note: "📝 *Short Note:* In Myopia (nearsightedness), the eyeball is too long or cornea too steep, focusing distant light in front of the retina."
+    },
+    {
+      q: "2. Which type of lens is used to correct simple Myopia?",
+      options: ["A. Convex (plus) lens", "B. Concave (minus) lens", "C. Cylindrical lens", "D. Prism lens"],
+      answer: "B",
+      note: "📝 *Short Note:* Concave (diverging/minus) lenses diverge incoming light rays so they focus cleanly back onto the retina."
+    },
+    {
+      q: "3. What is the normal intraocular pressure (IOP) range in adults?",
+      options: ["A. 5–9 mmHg", "B. 10–21 mmHg", "C. 22–30 mmHg", "D. 31–40 mmHg"],
+      answer: "B",
+      note: "📝 *Short Note:* Normal IOP is 10–21 mmHg; sustained elevation above 21 mmHg is a major risk factor for glaucomatous optic neuropathy."
+    },
+    {
+      q: "4. Which cranial nerve innervates the Lateral Rectus muscle of the eye?",
+      options: ["A. Oculomotor (CN III)", "B. Trochlear (CN IV)", "C. Abducens (CN VI)", "D. Optic (CN II)"],
+      answer: "C",
+      note: "📝 *Short Note:* Remember the formula LR6 SO4: Lateral Rectus is innervated by CN VI (Abducens), Superior Oblique by CN IV."
+    },
+    {
+      q: "5. What is the leading cause of preventable infectious blindness worldwide?",
+      options: ["A. Cataract", "B. Trachoma", "C. Glaucoma", "D. Diabetic retinopathy"],
+      answer: "B",
+      note: "📝 *Short Note:* Trachoma, caused by Chlamydia trachomatis, leads to conjunctival scarring and trichiasis, managed via the SAFE strategy."
+    }
+  ]
+};
+
+// ሁሉንም ጥያቄዎች በአንድ ላይ ማዋሃድ
+const ALL_QUESTIONS = { ...QUESTIONS_GROUP_A, ...QUESTIONS_GROUP_B };
+
+console.log('✅ Part 4 Loaded: All 8 Departments Questions & Short Notes Merged.');
+
+// ==========================================
+// PART 5: USER STATE & LIMIT TRACKER
+// ==========================================
+
+// የተጠቃሚዎችን መረጃ በጊዜያዊነት የሚያስቀምጥ (In-Memory Storage)
+// (ለወደፊት MongoDB ወይም JSON File መቀየር ይቻላል)
+const usersDB = new Map();
+
+// አዲስ ተጠቃሚ ሲገባ ወይም መረጃውን ለማግኘት የሚያገለግል ፋንክሽን
+function getUser(userId) {
+  if (!usersDB.has(userId)) {
+    usersDB.set(userId, {
+      id: userId,
+      department: null,       // የመረጠው ዲፓርትመንት
+      currentQIndex: 0,       // አሁን ያለበት የጥያቄ ተራ ቁጥር (0 - 4)
+      freeAnsweredCount: 0,   // በነፃ የሰራቸው ጥያቄዎች ብዛት (ገደቡ 5 ነው)
+      score: 0,               // ያገኘው ትክክለኛ መልስ ብዛት
+      isPaid: false,          // 250 ብር ከፍሎ VIP መሆኑን የሚያሳይ
+      awaitingReceipt: false  // የክፍያ ደረሰኝ/Screenshot እየላከ መሆኑን የሚያሳይ
+    });
+  }
+  return usersDB.get(userId);
+}
+
+// የተጠቃሚውን የፈተና ሂደት እንደገና ለማስጀመር (Reset)
+function resetUserQuiz(userId, deptKey) {
+  const user = getUser(userId);
+  user.department = deptKey;
+  user.currentQIndex = 0;
+  user.score = 0;
+  return user;
+}
+
+console.log('✅ Part 5 Loaded: User State & Limit Tracker Ready.');
+
