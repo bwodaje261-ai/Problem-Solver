@@ -720,3 +720,76 @@ bot.action(/^REJECT_(\d+)$/, async (ctx) => {
 });
 
 console.log('✅ Part 8 Loaded: Paywall & Payment Verification Ready.');
+
+// ==========================================
+// PART 9: AI HEALTH TUTOR & BOT LAUNCH
+// ==========================================
+
+// ተጠቃሚው ማንኛውንም የጽሑፍ መልዕክት ሲልክ (የክፍያ SMS ወይም የጤና ጥያቄ)
+bot.on('text', async (ctx) => {
+  const user = getUser(ctx.from.id);
+  const text = ctx.message.text.trim();
+
+  // 1. ተጠቃሚው የክፍያ Transaction SMS እየላከ ከሆነ
+  if (user.awaitingReceipt) {
+    user.awaitingReceipt = false;
+    const userName = ctx.from.username ? `@${ctx.from.username}` : ctx.from.first_name;
+
+    await ctx.reply('✅ *የክፍያ መረጃዎ ለአስተዳዳሪው ተልኳል!* ማረጋገጫ እንደተሰጠ ወዲያውኑ መልዕክት ይደርስዎታል።', {
+      parse_mode: 'Markdown'
+    });
+
+    await bot.telegram.sendMessage(
+      ADMIN_ID,
+      `🔔 *አዲስ የክፍያ መልዕክት (250 ETB)*\n👤 ተጠቃሚ: ${userName}\n🆔 User ID: \`${ctx.from.id}\`\n\n📄 *መልዕክት:*\n${text}`,
+      {
+        parse_mode: 'Markdown',
+        ...Markup.inlineKeyboard([
+          [
+            Markup.button.callback('✅ አጽድቅ (Approve)', `APPROVE_${ctx.from.id}`),
+            Markup.button.callback('❌ ውድቅ አድርግ (Reject)', `REJECT_${ctx.from.id}`)
+          ]
+        ])
+      }
+    );
+    return;
+  }
+
+  // 2. ማንኛውንም የጤና ጥያቄ በ AI መመለስ (AI Health Tutor)
+  await ctx.sendChatAction('typing');
+
+  try {
+    const prompt = `You are an expert Ethiopian Health Exit Exam Tutor for Medical Laboratory, Nursing, Pharmacy, Midwifery, Public Health (HO), Medicine, Anesthesia, and Optometry students.
+Answer the following health question clearly, accurately, and concisely. If the user writes in Amharic, respond in Amharic (using standard English medical terms where appropriate). If in English, respond in English. Include a brief high-yield "Short Note" at the end for Exit Exam preparation.
+
+Student's Question: ${text}`;
+
+    const result = await aiModel.generateContent(prompt);
+    const aiResponse = result.response.text();
+
+    await ctx.reply(aiResponse, {
+      ...Markup.inlineKeyboard([[Markup.button.callback('📚 ዋና ማውጫ (Departments)', 'MAIN_MENU')]])
+    });
+  } catch (error) {
+    console.error('AI Error:', error);
+    await ctx.reply('⚠️ ይቅርታ፣ ጥያቄውን በማስተናገድ ላይ ጊዜያዊ ችግር አጋጥሟል። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።');
+  }
+});
+
+// Express Health Check Route (ለ Render / Railway Hosting)
+app.get('/', (req, res) => {
+  res.send('🚀 Project-9 Health Exit Exam & AI Bot is Running!');
+});
+
+// ቦቱን እና ሰርቨሩን ማስነሳት (Start Server & Bot)
+app.listen(PORT, () => {
+  console.log(`🌐 Server running on port ${PORT}`);
+});
+
+bot.launch()
+  .then(() => console.log('🎉 Project-9 Health Exit Exam Bot is LIVE!'))
+  .catch((err) => console.error('❌ Bot Launch Error:', err));
+
+// Graceful Stop
+process.once('SIGINT', () => bot.stop('SIGINT'));
+process.once('SIGTERM', () => bot.stop('SIGTERM'));
