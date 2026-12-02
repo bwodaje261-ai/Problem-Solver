@@ -428,3 +428,295 @@ function resetUserQuiz(userId, deptKey) {
 
 console.log('✅ Part 5 Loaded: User State & Limit Tracker Ready.');
 
+// ==========================================
+// PART 6: START COMMAND & DEPARTMENT MENU
+// ==========================================
+
+// የ8ቱ ዲፓርትመንቶች በተኖች (Inline Keyboard)
+function getDepartmentsKeyboard() {
+  return Markup.inlineKeyboard([
+    [
+      Markup.button.callback('🔬 Medical Laboratory', 'DEPT_med_lab'),
+      Markup.button.callback('🩺 Nursing', 'DEPT_nursing')
+    ],
+    [
+      Markup.button.callback('💊 Pharmacy', 'DEPT_pharmacy'),
+      Markup.button.callback('🤰 Midwifery', 'DEPT_midwifery')
+    ],
+    [
+      Markup.button.callback('🏥 Public Health (HO)', 'DEPT_public_health'),
+      Markup.button.callback('⚕️ Medicine (MD)', 'DEPT_medicine')
+    ],
+    [
+      Markup.button.callback('💉 Anesthesia', 'DEPT_anesthesia'),
+      Markup.button.callback('👁️ Optometry', 'DEPT_optometry')
+    ],
+    [
+      Markup.button.callback('💳 VIP ክፍያ (250 ETB)', 'SHOW_PAYMENT')
+    ]
+  ]);
+}
+
+// /start ሲነካ የሚመጣ መልዕክት
+bot.start((ctx) => {
+  const user = getUser(ctx.from.id);
+  user.awaitingReceipt = false;
+
+  const welcomeMsg = `👋 *እንኳን ወደ Health Exit Exam & AI Tutor Bot በደህና መጡ!*
+
+📚 *በዚህ ቦት ምን ያገኛሉ?*
+1️⃣ የ8ቱን የጤና ዲፓርትመንቶች **Exit Exam Blueprint**
+2️⃣ ለእያንዳንዱ ዲፓርትመንት **5 ነፃ ጥያቄዎች ከነ Short Note ማብራሪያቸው**
+3️⃣ ማንኛውንም የጤና ጥያቄ ሲጽፉ የሚመልስ **AI Health Tutor**
+
+👇 *ለመጀመር እባክዎ ዲፓርትመንትዎን ይምረጡ ወይም ማንኛውንም የጤና ጥያቄ ይጻፉ፦*`;
+
+  ctx.replyWithMarkdown(welcomeMsg, getDepartmentsKeyboard());
+});
+
+// ወደ ዋናው ማውጫ መመለሻ በተን (Back to Menu)
+bot.action('MAIN_MENU', (ctx) => {
+  ctx.answerCbQuery();
+  ctx.editMessageText(
+    '👇 *እባክዎ ዲፓርትመንትዎን ይምረጡ ወይም ማንኛውንም የጤና ጥያቄ ይጻፉ፦*',
+    { parse_mode: 'Markdown', ...getDepartmentsKeyboard() }
+  );
+});
+
+console.log('✅ Part 6 Loaded: Start Command & Department Menu Ready.');
+
+// ==========================================
+// PART 7: BLUEPRINT VIEWER & QUIZ ENGINE
+// ==========================================
+
+// 1. ተጠቃሚው ዲፓርትመንት ሲመርጥ Blueprint እና የመጀመሪያ አማራጮችን ማሳየት
+bot.action(/^DEPT_(.+)$/, (ctx) => {
+  ctx.answerCbQuery();
+  const deptKey = ctx.match[1];
+  const deptData = DEPARTMENTS_BLUEPRINT[deptKey];
+  if (!deptData) return;
+
+  const user = resetUserQuiz(ctx.from.id, deptKey);
+
+  const message = `${deptData.blueprint}
+
+━━━━━━━━━━━━━━━━━━
+🎯 *ዝግጁ ነዎት?*
+ከታች ያለውን በተን በመንካት ለ **${deptData.name}** የተዘጋጁ 5 ነፃ የመውጫ ፈተና ጥያቄዎችን ከነ Short Note ማብራሪያቸው ይለማመዱ!`;
+
+  ctx.editMessageText(message, {
+    parse_mode: 'Markdown',
+    ...Markup.inlineKeyboard([
+      [Markup.button.callback('📝 5 ነፃ ጥያቄዎችን ጀምር', `START_QUIZ_${deptKey}`)],
+      [Markup.button.callback('🔙 ወደ ዋናው ማውጫ', 'MAIN_MENU')]
+    ])
+  });
+});
+
+// 2. ጥያቄዎችን ለተጠቃሚው የሚልክ ረዳት ፋንክሽን (Helper Function)
+function sendQuestion(ctx, deptKey, qIndex, isEdit = true) {
+  const questions = ALL_QUESTIONS[deptKey];
+  const qObj = questions[qIndex];
+
+  const text = `📚 *${DEPARTMENTS_BLUEPRINT[deptKey].name}* (ጥያቄ ${qIndex + 1}/5)
+
+❓ *${qObj.q}*
+
+${qObj.options.join('\n')}`;
+
+  const keyboard = Markup.inlineKeyboard([
+    [
+      Markup.button.callback('A', `ANS_${deptKey}_${qIndex}_A`),
+      Markup.button.callback('B', `ANS_${deptKey}_${qIndex}_B`),
+      Markup.button.callback('C', `ANS_${deptKey}_${qIndex}_C`),
+      Markup.button.callback('D', `ANS_${deptKey}_${qIndex}_D`)
+    ],
+    [Markup.button.callback('🔙 ዲፓርትመንት ቀይር', 'MAIN_MENU')]
+  ]);
+
+  if (isEdit) {
+    ctx.editMessageText(text, { parse_mode: 'Markdown', ...keyboard });
+  } else {
+    ctx.replyWithMarkdown(text, keyboard);
+  }
+}
+
+// 3. ፈተናውን መጀመር (Start Quiz Button)
+bot.action(/^START_QUIZ_(.+)$/, (ctx) => {
+  ctx.answerCbQuery();
+  const deptKey = ctx.match[1];
+  const user = getUser(ctx.from.id);
+
+  // ተጠቃሚው ቀድሞ 5 ነፃ ጥያቄዎችን ጨርሶ ከሆነ እና ካልከፈለ ክፍያ መጠየቅ
+  if (user.freeAnsweredCount >= 5 && !user.isPaid) {
+    return showPaywall(ctx);
+  }
+
+  resetUserQuiz(ctx.from.id, deptKey);
+  sendQuestion(ctx, deptKey, 0, true);
+});
+
+// 4. ተጠቃሚው መልስ (A, B, C, D) ሲመርጥ የሚሰራ ሎጂክ
+bot.action(/^ANS_([a-z_]+)_(\d+)_([A-D])$/, (ctx) => {
+  ctx.answerCbQuery();
+  const deptKey = ctx.match[1];
+  const qIndex = parseInt(ctx.match[2]);
+  const selectedOption = ctx.match[3];
+
+  const user = getUser(ctx.from.id);
+  const qObj = ALL_QUESTIONS[deptKey][qIndex];
+  const isCorrect = selectedOption === qObj.answer;
+
+  if (isCorrect) user.score += 1;
+  user.freeAnsweredCount += 1;
+
+  const feedbackHeader = isCorrect
+    ? `✅ *ትክክል ነዎት! (መልሱ: ${qObj.answer})*`
+    : `❌ *ስህተት ነው!* የእርስዎ ምርጫ: ${selectedOption} | ትክክለኛው መልስ: *${qObj.answer}*`;
+
+  const responseText = `${feedbackHeader}
+
+${qObj.note}
+
+📊 የአሁኑ ውጤትዎ: *${user.score} / ${qIndex + 1}*`;
+
+  // የሚቀጥለው በተን (ቀጣይ ጥያቄ ወይም ወደ ክፍያ መግቢያ)
+  const nextIndex = qIndex + 1;
+  let nextButton;
+
+  if (nextIndex < 5) {
+    nextButton = [Markup.button.callback('➡️ ቀጣይ ጥያቄ', `NEXT_Q_${deptKey}_${nextIndex}`)];
+  } else {
+    nextButton = [Markup.button.callback('🔓 ተጨማሪ ጥያቄዎችን እና VIP ክፈት', 'TRIGGER_PAYWALL')];
+  }
+
+  ctx.editMessageText(responseText, {
+    parse_mode: 'Markdown',
+    ...Markup.inlineKeyboard([
+      nextButton,
+      [Markup.button.callback('🔙 ወደ ዋናው ማውጫ', 'MAIN_MENU')]
+    ])
+  });
+});
+
+// 5. ወደ ቀጣዩ ጥያቄ ማለፊያ
+bot.action(/^NEXT_Q_([a-z_]+)_(\d+)$/, (ctx) => {
+  ctx.answerCbQuery();
+  const deptKey = ctx.match[1];
+  const nextIndex = parseInt(ctx.match[2]);
+  sendQuestion(ctx, deptKey, nextIndex, true);
+});
+
+console.log('✅ Part 7 Loaded: Blueprint Viewer & Quiz Engine Ready.');
+
+// ==========================================
+// PART 8: PAYWALL & PAYMENT VERIFICATION
+// ==========================================
+
+// 1. የክፍያ መጠየቂያ ገጽ (Paywall Screen)
+function showPaywall(ctx) {
+  const user = getUser(ctx.from.id);
+
+  // ተጠቃሚው ቀድሞ ከፍሎ ከሆነ
+  if (user.isPaid) {
+    return ctx.replyWithMarkdown(
+      '🌟 *እርስዎ ቀድሞ የVIP አባል ነዎት!* ሁሉንም ጥያቄዎች እና AI Health Tutor ያለገደብ መጠቀም ይችላሉ።',
+      Markup.inlineKeyboard([[Markup.button.callback('🔙 ወደ ዋናው ማውጫ', 'MAIN_MENU')]])
+    );
+  }
+
+  const payMsg = `🔒 *የ5 ነፃ ጥያቄዎች ሙከራዎን ጨርሰዋል!*
+
+ሙሉ የExit Exam ጥያቄዎችን (ከነ Short Note ማብራሪያቸው) እና ያልተገደበ **AI Health Tutor** ለማግኘት የVIP አባል ይሁኑ።
+
+💰 *የክፍያ መጠን:* **${PAYMENT_INFO.price}** (ለአንድ ጊዜ ብቻ)
+
+🏦 *የመክፈያ አማራጮች:*
+• **Telebirr:** \`${PAYMENT_INFO.telebirr}\`
+• **CBE (ንግድ ባንክ):** \`${PAYMENT_INFO.cbe}\`
+
+📌 *ክፍያውን ከፈጸሙ በኋላ ከታች ያለውን "📤 ደረሰኝ ላክ" የሚለውን በተን በመንካት የክፍያውን Screenshot ወይም Transaction ID ይላኩ።*`;
+
+  const buttons = Markup.inlineKeyboard([
+    [Markup.button.callback('📤 ደረሰኝ ላክ (Send Receipt)', 'UPLOAD_RECEIPT')],
+    [Markup.button.callback('🔙 ወደ ዋናው ማውጫ', 'MAIN_MENU')]
+  ]);
+
+  if (ctx.updateType === 'callback_query') {
+    return ctx.editMessageText(payMsg, { parse_mode: 'Markdown', ...buttons });
+  } else {
+    return ctx.replyWithMarkdown(payMsg, buttons);
+  }
+}
+
+// ከ5ኛው ጥያቄ በኋላ ወይም ከዋናው ሜኑ የክፍያ በተን ሲነካ
+bot.action(['TRIGGER_PAYWALL', 'SHOW_PAYMENT'], (ctx) => {
+  ctx.answerCbQuery();
+  showPaywall(ctx);
+});
+
+// 2. ተጠቃሚው ደረሰኝ ለመላክ ሲዘጋጅ
+bot.action('UPLOAD_RECEIPT', (ctx) => {
+  ctx.answerCbQuery();
+  const user = getUser(ctx.from.id);
+  user.awaitingReceipt = true;
+
+  ctx.replyWithMarkdown(
+    '📸 *እባክዎ የክፍያውን Screenshot (ፎቶ) ወይም የTransaction መልዕክት (SMS) አሁን ይላኩ፦*'
+  );
+});
+
+// 3. ተጠቃሚው ፎቶ (Screenshot) ሲልክ ለAdmin ማስተላለፍ
+bot.on('photo', async (ctx) => {
+  const user = getUser(ctx.from.id);
+  if (!user.awaitingReceipt) return;
+
+  user.awaitingReceipt = false;
+  const photoId = ctx.message.photo[ctx.message.photo.length - 1].file_id;
+  const userName = ctx.from.username ? `@${ctx.from.username}` : ctx.from.first_name;
+
+  await ctx.reply('✅ *ደረሰኝዎ ለአስተዳዳሪው ተልኳል!* ማረጋገጫ እንደተሰጠ ወዲያውኑ መልዕክት ይደርስዎታል።', {
+    parse_mode: 'Markdown'
+  });
+
+  // ለእርስዎ (Admin) የማረጋገጫ በተን መላክ
+  await bot.telegram.sendPhoto(ADMIN_ID, photoId, {
+    caption: `🔔 *አዲስ የክፍያ ጥያቄ (250 ETB)*\n👤 ተጠቃሚ: ${userName}\n🆔 User ID: \`${ctx.from.id}\``,
+    parse_mode: 'Markdown',
+    ...Markup.inlineKeyboard([
+      [
+        Markup.button.callback('✅ አጽድቅ (Approve)', `APPROVE_${ctx.from.id}`),
+        Markup.button.callback('❌ ውድቅ አድርግ (Reject)', `REJECT_${ctx.from.id}`)
+      ]
+    ])
+  });
+});
+
+// 4. Admin ክፍያውን ሲያጸድቅ (Approve) ወይም ውድቅ ሲያደርግ (Reject)
+bot.action(/^APPROVE_(\d+)$/, async (ctx) => {
+  ctx.answerCbQuery('Approved!');
+  const targetUserId = parseInt(ctx.match[1]);
+  const targetUser = getUser(targetUserId);
+  targetUser.isPaid = true;
+
+  await ctx.editMessageCaption('✅ *ክፍያው ጸድቋል (VIP Activated)!*', { parse_mode: 'Markdown' });
+  await bot.telegram.sendMessage(
+    targetUserId,
+    '🎉 *እንኳን ደስ አለዎት! ክፍያዎ ተረጋግጧል።*\n\nአሁን ሁሉንም ጥያቄዎች እና **AI Health Tutor** ያለገደብ መጠቀም ይችላሉ!',
+    { parse_mode: 'Markdown', ...getDepartmentsKeyboard() }
+  );
+});
+
+bot.action(/^REJECT_(\d+)$/, async (ctx) => {
+  ctx.answerCbQuery('Rejected!');
+  const targetUserId = parseInt(ctx.match[1]);
+
+  await ctx.editMessageCaption('❌ *ክፍያው ውድቅ ተደርጓል።*', { parse_mode: 'Markdown' });
+  await bot.telegram.sendMessage(
+    targetUserId,
+    '⚠️ *የላኩት የክፍያ ደረሰኝ ትክክል አይደለም ወይም አልተረጋገጠም።* እባክዎ ትክክለኛውን ደረሰኝ እንደገና ይላኩ።',
+    { parse_mode: 'Markdown' }
+  );
+});
+
+console.log('✅ Part 8 Loaded: Paywall & Payment Verification Ready.');
