@@ -1,4 +1,3 @@
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -56,7 +55,7 @@ const apiUrl = p1 + p2a + p2b + p3 + env.GEMINI_API_KEY;
           })
         });
 
-        <h1>PHARMACY<br>EHPLE Exit Exam and COC</h1>
+      <h1>PHARMACY<br>EHPLE Exit Exam and COC</h1>
       </div>
       <div class="score-box">Score<br><span id="score">0 / 0</span></div>
     </div>
@@ -74,55 +73,7 @@ const apiUrl = p1 + p2a + p2b + p3 + env.GEMINI_API_KEY;
         <option value="Clinical Pharmacokinetics & Biopharmaceutics">Clinical Pharmacokinetics & Biopharmaceutics</option>
       </optgroup>
 
-<optgroup label="2. Pharmaceutical Sciences & Technology (42.5%)">
-        <option value="Pharmacology I & II">Pharmacology I & II</option>
-        <option value="Medicinal Chemistry I & II">Medicinal Chemistry I & II</option>
-        <option value="Pharmaceutical Analysis I & II">Pharmaceutical Analysis I & II</option>
-        <option value="Physical Pharmacy & Pharmaceutics I & II">Physical Pharmacy & Pharmaceutics I & II</option>
-        <option value="Pharmacognosy & Alternative Medicine">Pharmacognosy & Alternative Medicine</option>
-        <option value="Industrial Pharmacy & Quality Assurance">Industrial Pharmacy & Quality Assurance</option>
-      </optgroup>
-
-      <optgroup label="3. Dispensing & Drug Information Services (13.75%)">
-        <option value="Pharmaceutics, Compounding & Dispensing">Pharmaceutics, Compounding & Dispensing</option>
-        <option value="Drug Information Services (DIS) & Evidence-Based Medicine">Drug Information Services (DIS) & EBM</option>
-        <option value="Pharmaceutical Calculations">Pharmaceutical Calculations</option>
-        <option value="Social Pharmacy & Patient Counseling">Social Pharmacy & Patient Counseling</option>
-      </optgroup>
-
-      <optgroup label="4. Pharmaceutical Supply Management (6.25%)">
-        <option value="Drug Supply Chain Management (SCM) & Inventory Control">Drug Supply Chain Management (SCM)</option>
-        <option value="Medical Supplies, Equipment & Reagents">Medical Supplies, Equipment & Reagents</option>
-      </optgroup>
-
-      <optgroup label="5. Pharmacy Law, Ethics & Management (2.5%)">
-        <option value="Pharmacy Law, Ethics & Regulatory Affairs">Pharmacy Law, Ethics & Regulatory Affairs</option>
-        <option value="Pharmacy Management & Health Economics">Pharmacy Management & Health Economics</option>
-      </optgroup>
-    </select>
-
-    <div id="errorMsg" class="error-msg"></div>
-
-    <button id="generateBtn" class="btn" onclick="generateQuestion()">Generate Question</button>
-
-    <div id="questionBox" class="question-box">
-      <div id="qText" class="q-text"></div>
-      <div id="optionsContainer"></div>
-      <div id="explanationBox" class="explanation"></div>
-      <button id="nextBtn" class="next-btn" onclick="generateQuestion()">Next Question ➔</button>
-    </div>
-  </div>
-
-  <script>
-    let score = 0;
-    let total = 0;
-    let isAnswered = false;
-
-    async function generateQuestion() {
-      const pin = document.getElementById("pinInput").value.trim();
-      const course = document.getElementById("courseSelect").value;
-      const errorMsg = document.getElementById("errorMsg");
-      const btn = document.getElementById("generateBtn");
+            const btn = document.getElementById("generateBtn");
       const nextBtn = document.getElementById("nextBtn");
       const qBox = document.getElementById("questionBox");
       const expBox = document.getElementById("explanationBox");
@@ -133,7 +84,7 @@ const apiUrl = p1 + p2a + p2b + p3 + env.GEMINI_API_KEY;
         return;
       }
 
-btn.disabled = true;
+      btn.disabled = true;
       btn.textContent = "ጥያቄ በማዘጋጀት ላይ...";
       nextBtn.disabled = true;
       nextBtn.textContent = "በማዘጋጀት ላይ...";
@@ -210,7 +161,3 @@ btn.disabled = true;
     return new Response(html, {
       headers: { "Content-Type": "text/html;charset=UTF-8" }
     });
-
-
-
-
