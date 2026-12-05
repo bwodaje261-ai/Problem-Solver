@@ -173,5 +173,51 @@ export default {
       return new Response('OK');
     }
 
+// 3. የነፃ ጥያቄዎች መቆጣጠሪያ (ጥያቄ ማምጣት እና መልስ ከነማብራሪያው መስጠት)
+    if (update.callback_query?.data?.startsWith('quiz_')) {
+      const cb = update.callback_query;
+      const qIndex = parseInt(cb.data.replace('quiz_', ''), 10);
+      await tgApi('answerCallbackQuery', { callback_query_id: cb.id });
+      await sendQuizQuestion(cb.from.id, qIndex);
+      return new Response('OK');
+    }
 
+    if (update.callback_query?.data?.startsWith('ans_')) {
+      const cb = update.callback_query;
+      const [, qStr, aStr] = cb.data.split('_');
+      const qIndex = parseInt(qStr, 10);
+      const ansIndex = parseInt(aStr, 10);
+      const item = FREE_QUESTIONS[qIndex];
+      const isCorrect = ansIndex === item.correct;
+      const header = isCorrect ? '🎉 ትክክል መልሰዋል!' : ❌ **ተሳስተዋል!** (የመረጡት: ${item.options[ansIndex]});
+
+      await tgApi('answerCallbackQuery', { callback_query_id: cb.id });
+      await tgApi('sendMessage', {
+        chat_id: cb.from.id,
+        text: ${header}\n\n${item.explanation},
+        parse_mode: 'Markdown',
+        reply_markup: {
+          inline_keyboard: [[{ text: '➡️ ቀጣይ ጥያቄ (Next Question)', callback_data: quiz_${qIndex + 1} }]]
+        }
+      });
+      return new Response('OK');
+    }
+
+    // 4. ተማሪው ዲፓርትመንት ሲመርጥ
+    if (update.callback_query?.data?.startsWith('dept_')) {
+      const cb = update.callback_query;
+      const deptKey = cb.data.replace('dept_', '');
+      const dept = DEPARTMENTS[deptKey];
+      const userId = cb.from.id;
+
+      if (env.BOT_KV) await env.BOT_KV.put(user_${userId}, deptKey);
+
+      await tgApi('answerCallbackQuery', { callback_query_id: cb.id });
+      await tgApi('sendMessage', {
+        chat_id: userId,
+        text: የመረጡት ዲፓርትመንት: **${dept.name}**\nጥቅል: **Unlimited (ሙሉ COC Blueprint እና Short Notes - PDF)**\n${PAYMENT_INFO},
+        parse_mode: 'Markdown'
+      });
+      return new Response('OK');
+    }
 
