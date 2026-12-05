@@ -91,5 +91,33 @@ Magnesium Sulfate ለእናቲቱም ሆነ ለጽንሱ ደህንነቱ የተ�
 • **D. Nifedipine:** የደም ግፊትን ለመቀነስ (Antihypertensive) ያገለግላል እንጂ መንቀጥቀጥን (Seizure) አይከላከልም።
   }
 ];
+// የቴሌግራም መልዕክት መላኪያ ረዳት ፈንክሽን
+async function tgApi(method, body) {
+  const res = await fetch(https://telegram.org{BOT_TOKEN}/${method}, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+// ደረሰኙን በ OCR API የመቆጣጠሪያ ፈንክሽን
+async function verifyReceipt(fileId) {
+  const fileInfo = await tgApi('getFile', { file_id: fileId });
+  const fileUrl = https://telegram.org{BOT_TOKEN}/${fileInfo.result.file_path};
+
+  const ocrRes = await fetch(https://ocr.space{OCR_API_KEY}&url=${encodeURIComponent(fileUrl)});
+  const ocrData = await ocrRes.json();
+  const cleanText = (ocrData?.ParsedResults?.[0]?.ParsedText || '').toUpperCase();
+
+  const validKeywords = ['TELEBIRR', 'CBE', 'COMMERCIAL BANK', 'ABYSSINIA', 'BOA', 'TRANSACTION', 'SUCCESS', 'ETB', 'BIRR'];
+  const hasBankKeyword = validKeywords.some(word => cleanText.includes(word));
+
+  const txMatch = cleanText.match(/\b[A-Z0-9]{8,20}\b/g);
+  const txId = txMatch ? txMatch.find(id => /\d{4,}/.test(id) && !['0939772943', '0907075069', '1000220905784', '150033519'].includes(id)) : null;
+
+  return { isValid: hasBankKeyword && Boolean(txId), txId };
+}
+
 
 
