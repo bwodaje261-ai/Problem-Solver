@@ -220,4 +220,52 @@ export default {
       });
       return new Response('OK');
     }
+// 5. ተማሪው ደረሰኝ ሲልክ ሲስተሙ አረጋግጦ እንዲልክ
+    if (update.message?.photo) {
+      const userId = update.message.from.id;
+      const photoId = update.message.photo[update.message.photo.length - 1].file_id;
+      const deptKey = env.BOT_KV ? await env.BOT_KV.get(user_${userId}) : null;
+
+      if (!deptKey) {
+        await tgApi('sendMessage', { chat_id: userId, text: '⚠️ እባክዎ መጀመሪያ /start በመንካት የሚፈልጉትን ዲፓርትመንት ይምረጡ።' });
+        return new Response('OK');
+      }
+
+      await tgApi('sendMessage', { chat_id: userId, text: '🔍 ሲስተሙ የላኩትን ደረሰኝ እያረጋገጠ ነው...' });
+      const check = await verifyReceipt(photoId);
+
+      if (!check.isValid) {
+        await tgApi('sendMessage', { chat_id: userId, text: '❌ የተሳሳተ ደረሰኝ! እባክዎ ትክክለኛ እና የሚነበብ የባንክ ወይም የቴሌብር ደረሰኝ ይላኩ።', parse_mode: 'Markdown' });
+        return new Response('OK');
+      }
+
+      const isUsed = env.BOT_KV ? await env.BOT_KV.get(tx_${check.txId}) : null;
+      if (isUsed) {
+        await tgApi('sendMessage', { chat_id: userId, text: '🚫 ይህ ደረሰኝ ከዚህ በፊት ጥቅም ላይ ውሏል!', parse_mode: 'Markdown' });
+        return new Response('OK');
+      }
+
+      if (env.BOT_KV) {
+        await env.BOT_KV.put(tx_${check.txId}, 'used');
+        await env.BOT_KV.delete(user_${userId});
+      }
+
+      const dept = DEPARTMENTS[deptKey];
+      await tgApi('sendDocument', {
+        chat_id: userId,
+        document: dept.file_id,
+        caption: 🎉 ክፍያዎ በሲስተም ተረጋግጧል! (ID: \${check.txId}\)\nይኸው የ **${dept.name}** Unlimited ፋይልዎ። መልካም ፈተና! 📚,
+        parse_mode: 'Markdown'
+      });
+
+      await tgApi('sendPhoto', {
+        chat_id: ADMIN_ID,
+        photo: photoId,
+        caption: ✅ **በሲስተም ተረጋግጦ ተልኳል!**\n👤 ተማሪ: \${userId}\\n📚 ዲፓርትመንት: ${dept.name}\n🧾 ቁጥር: \${check.txId}\``,
+        parse_mode: 'Markdown'
+      });
+    }
+    return new Response('OK');
+  }
+};
 
