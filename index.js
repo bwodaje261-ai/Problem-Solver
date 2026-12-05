@@ -26,3 +26,32 @@ const DEPARTMENTS = {
   midwifery: { name: '👶 Midwifery', file_id: 'BQACAgQAAxkBAAIB...' },
   env_health: { name: '🌿 Environmental Health', file_id: 'BQACAgQAAxkBAAIB...' }
 };
+// ==========================================
+// 3. 5 ነፃ የመለማመጃ ጥያቄዎች (ከነሙሉ የስህተት ማብራሪያ)
+// ==========================================
+const FREE_QUESTIONS = [
+  {
+    q: '1️⃣ Which anti-tuberculosis drug is primarily associated with red-orange discoloration of urine and tears?',
+    options: ['A. Isoniazid', 'B. Rifampicin', 'C. Ethambutol', 'D. Pyrazinamide'],
+    correct: 1,
+    explanation: ✅ **ትክክለኛው መልስ: B. Rifampicin**
+Rifampicin የሰውነት ፈሳሾችን (ሽንት፣ እንባ፣ ላብ) ወደ ቀይ-ብርቱካናማ ቀለም ይቀይራል (ይህ ጉዳት የሌለው የመድኃኒቱ ባህሪ ነው)።
+
+❌ **ሌሎቹ ለምን ስህተት ሆኑ?**
+• **A. Isoniazid:** በዋናነት Peripheral neuropathy (የነርቭ መደንዘዝ) እና የጉበት መጎዳት ያስከትላል እንጂ የሽንት ቀለም አይቀይርም።
+• **C. Ethambutol:** የአይን እይታ መቀነስ እና ቀለም መለየት አለመቻል (Optic neuritis) ያስከትላል።
+• **D. Pyrazinamide:** በደም ውስጥ የ Uric acid መጠን በመጨመር የመገጣጠሚያ ህመም (Gout) እና የጉበት ችግር ያመጣል።
+  },
+  {
+    q: '2️⃣ What is the first-line emergency drug of choice for anaphylactic shock?',
+    options: ['A. Hydrocortisone', 'B. Diphenhydramine', 'C. Epinephrine (Adrenaline)', 'D. Salbutamol'],
+    correct: 2,
+    explanation: ✅ **ትክክለኛው መልስ: C. Epinephrine (Adrenaline)**
+Epinephrine በፍጥነት የደም ቧንቧዎችን በማጥበብ የደም ግፊትን ያስተካክላል እንዲሁም የተዘጋ የአየር ቧንቧን ይከፍታል።
+
+❌ **ሌሎቹ ለምን ስህተት ሆኑ?**
+• **A. Hydrocortisone:** ስራውን ለመጀመር ሰዓታት ስለሚወስድበት ለድንገተኛ ህይወት አድን (First-line) አይሆንም (ረዳት ብቻ ነው)።
+• **B. Diphenhydramine:** ቆዳ ላይ የሚወጣውን ማሳከክ (Urticaria) ብቻ ይቀንሳል እንጂ የወረደ የደም ግፊትን አያነሳም።
+• **D. Salbutamol:** የአየር ቧንቧን ብቻ ያሰፋል እንጂ የልብ ምትን እና የደም ግፊትን አያስተካክልም።
+  },
+
