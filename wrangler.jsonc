@@ -1,8 +1,5 @@
 {
-  "name": "problem-solver",
+  "name": "pharmaceutical-care-bot",
   "main": "index.js",
-  "compatibility_date": "2024-11-01",
-  "ai": {
-    "binding": "AI"
-  }
+  "compatibility_date": "2024-01-01"
 }
