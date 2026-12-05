@@ -54,4 +54,42 @@ Epinephrine በፍጥነት የደም ቧንቧዎችን በማጥበብ የደ�
 • **B. Diphenhydramine:** ቆዳ ላይ የሚወጣውን ማሳከክ (Urticaria) ብቻ ይቀንሳል እንጂ የወረደ የደም ግፊትን አያነሳም።
 • **D. Salbutamol:** የአየር ቧንቧን ብቻ ያሰፋል እንጂ የልብ ምትን እና የደም ግፊትን አያስተካክልም።
   },
+{
+    q: '3️⃣ Which laboratory indicator is most specific for diagnosing acute myocardial infarction (MI)?',
+    options: ['A. Amylase', 'B. Cardiac Troponin I', 'C. Alkaline Phosphatase', 'D. Bilirubin'],
+    correct: 1,
+    explanation: ✅ **ትክክለኛው መልስ: B. Cardiac Troponin I**
+Troponin I በልብ ጡንቻዎች ውስጥ ብቻ የሚገኝ ፕሮቲን ሲሆን የልብ ጡንቻ ሲጎዳ በደም ውስጥ በከፍተኛ ሁኔታ ይጨምራል።
+
+❌ **ሌሎቹ ለምን ስህተት ሆኑ?**
+• **A. Amylase:** የቆሽት (Pancreas) ህመም (Acute pancreatitis) መለኪያ ነው።
+• **C. Alkaline Phosphatase (ALP):** የጉበት፣ የሀሞት ጠጠር ወይም የአጥንት ችግር መለኪያ ነው።
+• **D. Bilirubin:** የጉበት ስራ መዳከም ወይም የቀይ የደም ሴሎች መፈራረስ (Hemolysis) መለኪያ ነው።
+  },
+  {
+    q: '4️⃣ Which epidemiological measure represents the number of NEW cases of a disease in a population over a specified period?',
+    options: ['A. Prevalence', 'B. Incidence', 'C. Case Fatality Rate', 'D. Mortality Rate'],
+    correct: 1,
+    explanation: ✅ **ትክክለኛው መልስ: B. Incidence**
+Incidence በተወሰነ ጊዜ ውስጥ በአዲስ መልክ በበሽታው የተያዙ ሰዎችን ብቻ ይለካል።
+
+❌ **ሌሎቹ ለምን ስህተት ሆኑ?**
+• **A. Prevalence:** አዲስ የታመሙትንም ሆነ ቀድሞ የነበሩ ነባር ታማሚዎችን በአንድ ላይ ይቆጥራል።
+• **C. Case Fatality Rate:** በበሽታው ከተያዙ ሰዎች መካከል የሞቱትን መቶኛ ብቻ ይለካል።
+• **D. Mortality Rate:** ከጠቅላላው ህዝብ ውስጥ በሞት የተለዩትን መጠን ይለካል እንጂ አዲስ ታማሚዎችን አይለካም።
+  },
+  {
+    q: '5️⃣ According to WHO guidelines, what is the immediate drug of choice for preventing eclamptic seizures in severe preeclampsia?',
+    options: ['A. Diazepam', 'B. Phenytoin', 'C. Magnesium Sulfate', 'D. Nifedipine'],
+    correct: 2,
+    explanation: ✅ **ትክክለኛው መልስ: C. Magnesium Sulfate**
+Magnesium Sulfate ለእናቲቱም ሆነ ለጽንሱ ደህንነቱ የተጠበቀ እና የሚጥል መንቀጥቀጥን (Eclampsia) በብቃት የሚከላከል ተመራጭ መድኃኒት ነው።
+
+❌ **ሌሎቹ ለምን ስህተት ሆኑ?**
+• **A. Diazepam:** የጽንሱን አተነፋፈስ ሊያዳክም (Neonatal respiratory depression) ስለሚችል አይመከርም።
+• **B. Phenytoin:** በእርግዝና ወቅት ለሚከሰት Eclampsia እንደ Magnesium Sulfate ውጤታማ አይደለም።
+• **D. Nifedipine:** የደም ግፊትን ለመቀነስ (Antihypertensive) ያገለግላል እንጂ መንቀጥቀጥን (Seizure) አይከላከልም።
+  }
+];
+
 
