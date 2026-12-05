@@ -118,6 +118,24 @@ async function verifyReceipt(fileId) {
 
   return { isValid: hasBankKeyword && Boolean(txId), txId };
 }
+// ጥያቄ መላኪያ ፈንክሽን
+async function sendQuizQuestion(chatId, qIndex) {
+  if (qIndex >= FREE_QUESTIONS.length) {
+    return tgApi('sendMessage', {
+      chat_id: chatId,
+      text: '🎉 5ቱንም ነፃ የመለማመጃ ጥያቄዎች ጨርሰዋል!\n\nሙሉውን COC Blueprint ከነማብራሪያው እና Short Notes (Unlimited) ለማግኘት /start በመንካት ዲፓርትመንትዎን ይምረጡ።',
+      parse_mode: 'Markdown'
+    });
+  }
+  const item = FREE_QUESTIONS[qIndex];
+  const buttons = item.options.map((opt, idx) => [{ text: opt, callback_data: ans_${qIndex}_${idx} }]);
+  await tgApi('sendMessage', {
+    chat_id: chatId,
+    text: 📝 **ነፃ የመለማመጃ ጥያቄ (${qIndex + 1}/5)**\n\n${item.q},
+    parse_mode: 'Markdown',
+    reply_markup: { inline_keyboard: buttons }
+  });
+}
 
 
 
