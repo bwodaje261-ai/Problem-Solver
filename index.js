@@ -136,6 +136,42 @@ async function sendQuizQuestion(chatId, qIndex) {
     reply_markup: { inline_keyboard: buttons }
   });
 }
+export default {
+  async fetch(request, env) {
+    if (request.method !== 'POST') return new Response('Pharmaceutical Care Bot is Running!');
+    const update = await request.json();
+
+    // 1. አድሚኑ PDF ፋይል ሲልክ File ID እንዲሰጠው
+    if (update.message?.document && update.message.from.id === ADMIN_ID) {
+      const docId = update.message.document.file_id;
+      await tgApi('sendMessage', {
+        chat_id: ADMIN_ID,
+        text: 📄 **የፋይሉ File ID ይህ ነው:**\n\${docId}\``,
+        parse_mode: 'Markdown'
+      });
+      return new Response('OK');
+    }
+
+    // 2. ተማሪው /start ሲነካ
+    if (update.message?.text === '/start') {
+      const chatId = update.message.chat.id;
+      const firstName = update.message.from.first_name || 'ተማሪ';
+      await tgApi('sendMessage', {
+        chat_id: chatId,
+        text: ሰላም **${firstName}**! 👋\n\nእንኳን ወደ የጤና ሳይንስ **COC Blueprint እና Short Note (Unlimited)** መሸጫ ቦት በደህና መጡ።\nከታች ባሉት 5 ነፃ ጥያቄዎች እራስዎን ይፈትሹ ወይም ሙሉ ፋይል ለማግኘት ዲፓርትመንት ይምረጡ፡ 👇,
+        parse_mode: 'Markdown',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '🆓 5 ነፃ የመለማመጃ ጥያቄዎች (Free Quiz)', callback_data: 'quiz_0' }],
+            [{ text: DEPARTMENTS.medicine.name, callback_data: 'dept_medicine' }, { text: DEPARTMENTS.pharmacy.name, callback_data: 'dept_pharmacy' }],
+            [{ text: DEPARTMENTS.nursing.name, callback_data: 'dept_nursing' }, { text: DEPARTMENTS.med_lab.name, callback_data: 'dept_med_lab' }],
+            [{ text: DEPARTMENTS.public_health.name, callback_data: 'dept_public_health' }, { text: DEPARTMENTS.midwifery.name, callback_data: 'dept_midwifery' }],
+            [{ text: DEPARTMENTS.env_health.name, callback_data: 'dept_env_health' }]
+          ]
+        }
+      });
+      return new Response('OK');
+    }
 
 
 
