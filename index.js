@@ -74,7 +74,7 @@ async function askGemini(apiKey, department, topic, mode) {
       Use simple dashes (-) for bullet points and make it easy to memorize. Do not use asterisks (*).;
   }
 
-  const url = "https://googleapis.com" + apiKey;
+const url = "https://googleapis.com" + apiKey;
 
   try {
     const res = await fetch(url, {
