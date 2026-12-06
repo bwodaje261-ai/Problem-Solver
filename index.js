@@ -206,8 +206,9 @@ export default {
       if (text === "/start" || text === "🔄 ዲፓርትመንት ለመቀየር") {
         await sendTelegram(token, "sendMessage", {
           chat_id: chatId,
-          text: 👋 እንኳን ደህና መጡ *${firstName}*!\n\nእባክዎ የሚማሩበትን **ዲፓርትመንት** ከታች ይምረጡ:,
-          parse_mode: "Markdown",
+     text: "👋 እንኳን ደህና መጡ *" + firstName + "*!\n\nይህ የኢትዮጵያ ዩኒቨርሲቲዎች መውጫ ፈተና (Exit Exam) መለማመጃ እና የጥናት ቦት ነው።\n\nእባክዎ የሚፈልጉትን አገልግሎት ከታች ይምረጡ፦",
+
+     parse_mode: "Markdown",
           reply_markup: getDepartmentsKeyboard()
         });
         return new Response("OK", { status: 200 });
