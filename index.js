@@ -264,7 +264,10 @@ export default {
         }
         await sendTelegram(token, "sendMessage", {
           chat_id: chatId,
-          text: ✅ የተመረጠው ትምህርት ክፍል: *${cleanDept}*\n\nአሁን ምን ማድረግ ይፈልጋሉ?,
+            
+          text: "✅ የተመረጠው ትምህርት ክፍል: *" + cleanDept + "*\n\nአሁን ምን ማድረግ ይፈልጋሉ?",
+          
+     
           parse_mode: "Markdown",
           reply_markup: getStudyKeyboard()
         });
