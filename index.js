@@ -298,3 +298,57 @@ export default {
           await env.BOT_DB.put("user_" + chatId, JSON.stringify(u));
         }
         
+const promptMsg = mode === "question"
+          ? "✍️ ጥያቄ እንዲወጣልዎት የሚፈልጉትን ርዕስ (Topic) ይጻፉ (ለምሳሌ: Pharmacology, Hypertension)።"
+          : "✍️ አጭር ማስታወሻ እንዲዘጋጅልዎት የሚፈልጉትን ርዕስ (Topic) ይጻፉ።";
+
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: promptMsg,
+          parse_mode: "Markdown"
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      // 5. ተጠቃሚው ርዕስ (Topic) ሲጽፍ ወደ Gemini AI መላክ
+      const hasAccess = await checkSubscription(chatId);
+      if (!hasAccess) {
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: "⚠️ አገልግሎቱን ለመጠቀም እባክዎ መጀመሪያ ክፍያ ይፈጽሙ።",
+          reply_markup: getDepartmentsKeyboard()
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      let userDept = "Pharmacy";
+      let userMode = "question";
+      if (env.BOT_DB) {
+        const raw = await env.BOT_DB.get("user_" + chatId);
+        if (raw) {
+          const u = JSON.parse(raw);
+          if (u.dept) userDept = u.dept;
+          if (u.mode) userMode = u.mode;
+        }
+      }
+
+      await sendTelegram(token, "sendMessage", {
+        chat_id: chatId,
+        text: "⏳ በመዘጋጀት ላይ ነው... እባክዎ ጥቂት ይጠብቁ።"
+      });
+
+      const aiResponse = await askGemini(apiKey, userDept, text, userMode);
+      await sendTelegram(token, "sendMessage", {
+        chat_id: chatId,
+        text: aiResponse,
+        reply_markup: getStudyKeyboard()
+      });
+
+      return new Response("OK", { status: 200 });
+
+    } catch (err) {
+      return new Response("OK", { status: 200 });
+    }
+  }
+};
+
