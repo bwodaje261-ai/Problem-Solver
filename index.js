@@ -20,6 +20,7 @@ const DEPARTMENTS = [
 // ================= 3. Telegram API Helper =================
 async function sendTelegram(token, method, body) {
   const url = "https://telegram.org" + token + "/" + method;
+
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
