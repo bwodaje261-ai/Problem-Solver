@@ -76,6 +76,7 @@ async function askGemini(apiKey, department, topic, mode) {
 
 const url = "https://googleapis.com" + apiKey;
 
+
   try {
     const res = await fetch(url, {
       method: "POST",
