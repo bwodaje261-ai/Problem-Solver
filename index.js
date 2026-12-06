@@ -58,7 +58,9 @@ function getStudyKeyboard() {
 }
 
 // ================= 4. Gemini AI ጥያቄ እና Short Note =================
-async function generateExamContent(apiKey, department, mode) {
+
+  const url = "https://generativelanguage." + "https://googleapis.com" + apiKey;
+                                 
   let prompt = "";
   if (mode === "question") {
     prompt = 'You are an expert Ethiopian University Exit Exam and COC tutor for "' + department + '".\n' +
