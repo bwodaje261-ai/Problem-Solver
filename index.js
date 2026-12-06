@@ -207,7 +207,6 @@ export default {
         await sendTelegram(token, "sendMessage", {
           chat_id: chatId,
      text: "👋 እንኳን ደህና መጡ *" + firstName + "*!\n\nይህ የኢትዮጵያ ዩኒቨርሲቲዎች መውጫ ፈተና (Exit Exam) መለማመጃ እና የጥናት ቦት ነው።\n\nእባክዎ የሚፈልጉትን አገልግሎት ከታች ይምረጡ፦",
-
      parse_mode: "Markdown",
           reply_markup: getDepartmentsKeyboard()
         });
