@@ -243,13 +243,95 @@ export default {
           });
           return new Response("OK", { status: 200 });
         }
+       
+              // 3. ዲፓርትመንት ሲመረጥ
+      if (DEPARTMENTS.includes(text)) {
         if (env.BOT_DB) {
           const raw = await env.BOT_DB.get("user_" + chatId);
-          if (raw) {
-            const u = JSON.parse(raw);
-            if (u.expiresAt && Date.now() < u.expiresAt) {
-              const daysLeft = Math.ceil((u.expiresAt - Date.now()) / (1000 * 60 * 60 * 24));
-              await sendTelegram(token, "sendMessage", {
-                chat_id: chatId,
-                text: "✅ አገልግሎትዎ ንቁ (Active) ነው።\n⏳ የቀረዎት ጊዜ፦ *" + daysLeft + " ቀናት*።",
+          const u = raw ? JSON.parse(raw) : {};
+          u.dept = text;
+          await env.BOT_DB.put("user_" + chatId, JSON.stringify(u));
+        }
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: `✅ የተመረጠው ትምህርት ክፍል: *${text}*\n\nአሁን ምን ማድረግ ይፈልጋሉ?`,
+          parse_mode: "Markdown",
+          reply_markup: getStudyKeyboard()
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      // 4. የጥያቄ ወይም የማስታወሻ ቁልፍ ሲጫን
+      if (text === "📝 አዲስ ጥያቄ (Exit/COC Question)" || text === "📖 አጭር ማስታወሻ (Blueprint Short Note)") {
+        const hasAccess = await checkSubscription(chatId, env, adminId);
+        if (!hasAccess) {
+          await sendTelegram(token, "sendMessage", {
+            chat_id: chatId,
+            text: "⚠️ ይህንን አገልግሎት ለመጠቀም እባክዎ መጀመሪያ ክፍያ ይፈጽሙ (200 Birr)።",
+            reply_markup: getDepartmentsKeyboard()
+          });
+          return new Response("OK", { status: 200 });
+        }
+
+        const mode = text.includes("ጥያቄ") ? "question" : "note";
+        if (env.BOT_DB) {
+          const raw = await env.BOT_DB.get("user_" + chatId);
+          const u = raw ? JSON.parse(raw) : {};
+          u.mode = mode;
+          await env.BOT_DB.put("user_" + chatId, JSON.stringify(u));
+        }
+
+        const promptMsg = mode === "question" 
+          ? "✍️ ጥያቄ እንዲወጣልዎት የሚፈልጉትን **ርዕስ (Topic)** ይጻፉ (ለምሳሌ: Pharmacology, Hypertension)።"
+          : "✍️ አጭር ማስታወሻ እንዲዘጋጅልዎት የሚፈልጉትን **ርዕስ (Topic)** ይጻፉ።";
+
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: promptMsg,
+          parse_mode: "Markdown"
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      // 5. ተጠቃሚው ርዕስ (Topic) ሲጽፍ ወደ Gemini AI መላክ
+      const hasAccess = await checkSubscription(chatId, env, adminId);
+      if (!hasAccess) {
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: "⚠️ አገልግሎቱን ለመጠቀም እባክዎ መጀመሪያ ክፍያ ይፈጽሙ።",
+          reply_markup: getDepartmentsKeyboard()
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      let userDept = "General";
+      let userMode = "question";
+      if (env.BOT_DB) {
+        const raw = await env.BOT_DB.get("user_" + chatId);
+        if (raw) {
+          const u = JSON.parse(raw);
+          if (u.dept) userDept = u.dept;
+          if (u.mode) userMode = u.mode;
+        }
+      }
+
+      await sendTelegram(token, "sendMessage", {
+        chat_id: chatId,
+        text: "⏳ ጥያቄዎ በመዘጋጀት ላይ ነው... እባክዎ ጥቂት ይጠብቁ።"
+      });
+
+      const aiResponse = await askGemini(apiKey, userDept, text, userMode);
+      await sendTelegram(token, "sendMessage", {
+        chat_id: chatId,
+        text: aiResponse,
+        reply_markup: getStudyKeyboard()
+      });
+
+      return new Response("OK", { status: 200 });
+
+    } catch (err) {
+      return new Response("Error: " + err.message, { status: 200 });
+    }
+  }
+};
 
