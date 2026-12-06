@@ -94,8 +94,6 @@ async function askGemini(apiKey, department, topic, mode) {
   }
 }
 
-    // ================= 4. Gemini AI ጥያቄ እና Short Note =================
-
 
 // ================= 5. Cloudflare Worker Main Handler =================
 export default {
