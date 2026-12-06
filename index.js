@@ -192,4 +192,109 @@ export default {
           text: "✅ *ደረሰኝዎ በትክክል ደርሶናል!*\n\nአድሚኑ ክፍያዎን አረጋግጦ በጥቂት ደቂቃዎች ውስጥ የ1 ወር አገልግሎትዎን ይከፍትልዎታል። እባክዎ በትዕግስት ይጠብቁ።",
           parse_mode: "Markdown"
         });
+        const username = msg.from?.username ? "@" + msg.from.username : "የለውም";
+        await sendTelegram(token, "sendPhoto", {
+          chat_id: adminId,
+          photo: fileId,
+          caption: "🔔 *አዲስ የክፍያ ደረሰኝ ተልኳል!*\n👤 *ተማሪ:* " + firstName + " (" + username + ")\n🆔 *User ID:* " + chatId + "\n💰 *መጠን:* 200 Birr",
+          parse_mode: "Markdown",
+          reply_markup: {
+            inline_keyboard: [[
+              { text: "✅ ፍቀድ (Approve 30 Days)", callback_data: "approve_" + chatId + "_" + fileUniqueId },
+              { text: "❌ ውድቅ አድርግ (Reject)", callback_data: "reject_" + chatId }
+            ]]
+          }
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      const text = msg.text;
+      if (!text) return new Response("OK", { status: 200 });
+
+      if (text === "/start" || text === "🔄 ዲፓርትመንት ለመቀየር") {
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: 👋 እንኳን ደህና መጡ *${firstName}*!\n\nእባክዎ የሚማሩበትን **ዲፓርትመንት** ከታች ይምረጡ:,
+          parse_mode: "Markdown",
+          reply_markup: getDepartmentsKeyboard()
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      if (text === "💳 ክፍያ ለመፈጸም (200 Birr)") {
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: PAYMENT_INFO,
+          parse_mode: "Markdown"
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      if (text === "⏳ ቀሪ ቀኔን ለማየት") {
+        if (chatId === adminId) {
+          await sendTelegram(token, "sendMessage", {
+            chat_id: chatId,
+            text: "👑 እርስዎ የቦቱ ባለቤት (Admin) ስለሆኑ ያለገደብ መጠቀም ይችላሉ።"
+          });
+          return new Response("OK", { status: 200 });
+        }
+        if (env.BOT_DB) {
+          const raw = await env.BOT_DB.get("user_" + chatId);
+          if (raw) {
+            const u = JSON.parse(raw);
+            if (u.expiresAt && Date.now() < u.expiresAt) {
+              const daysLeft = Math.ceil((u.expiresAt - Date.now()) / (1000 * 60 * 60 * 24));
+              await sendTelegram(token, "sendMessage", {
+                chat_id: chatId,
+                text: ✅ አገልግሎትዎ ንቁ (Active) ነው!\n⏳ የቀረዎት ጊዜ: *${daysLeft} ቀናት*።,
+                parse_mode: "Markdown"
+              });
+              return new Response("OK", { status: 200 });
+            }
+          }
+        }
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: "⚠️ የነፃ ወይም የወርሃዊ አገልግሎት ጊዜዎ አልቋል። እባክዎ ክፍያ ይፈጽሙ።"
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      // 3. ዲፓርትመንት ሲመረጥ
+      const cleanDept = text.replace("📚 ", "").trim();
+      if (DEPARTMENTS.includes(cleanDept)) {
+        if (env.BOT_DB) {
+          const raw = await env.BOT_DB.get("user_" + chatId);
+          const u = raw ? JSON.parse(raw) : {};
+          u.dept = cleanDept;
+          await env.BOT_DB.put("user_" + chatId, JSON.stringify(u));
+        }
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: ✅ የተመረጠው ትምህርት ክፍል: *${cleanDept}*\n\nአሁን ምን ማድረግ ይፈልጋሉ?,
+          parse_mode: "Markdown",
+          reply_markup: getStudyKeyboard()
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      // 4. የጥያቄ ወይም የማስታወሻ ቁልፍ ሲጫን
+      if (text === "📝 አዲስ ጥያቄ (Exit/COC Question)" || text === "📖 አጭር ማስታወሻ (Blueprint Short Note)") {
+        const hasAccess = await checkSubscription(chatId);
+        if (!hasAccess) {
+          await sendTelegram(token, "sendMessage", {
+            chat_id: chatId,
+            text: "⚠️ ይህንን አገልግሎት ለመጠቀም እባክዎ መጀመሪያ ክፍያ ይፈጽሙ (200 Birr)።",
+            reply_markup: getDepartmentsKeyboard()
+          });
+          return new Response("OK", { status: 200 });
+        }
+
+        const mode = text.includes("ጥያቄ") ? "question" : "note";
+        if (env.BOT_DB) {
+          const raw = await env.BOT_DB.get("user_" + chatId);
+          const u = raw ? JSON.parse(raw) : {};
+          u.mode = mode;
+          await env.BOT_DB.put("user_" + chatId, JSON.stringify(u));
+        }
         
