@@ -1,14 +1,14 @@
 // ================= 1. የክፍያ መረጃዎች =================
-const PAYMENT_INFO = 
+const PAYMENT_INFO = `
 💳 *የወርሃዊ ክፍያ መረጃ (200 ብር ብቻ)*
 👤 *ስም:* Berhan Wodaje
 
-📱 *Telebirr:* \0939772943\ ወይም \0907075069\
-🏦 *CBE (ንግድ ባንክ):* \1000220905784\
-🏦 *BOA (አቢሲኒያ ባንክ):* \150033519\
+📱 *Telebirr:* \`0939772943\` ወይም \`0907075069\`
+🏦 *CBE (ንግድ ባንክ):* \`1000220905784\`
+🏦 *BOA (አቢሲኒያ ባንክ):* \`150033519\`
 
 ⚠️ *ማሳሰቢያ:* ክፍያውን ከፈጸሙ በኋላ የደረሰኙን ፎቶ (Screenshot) እዚህ ቦት ላይ ይላኩ። አንድ ደረሰኝ የሚያገለግለው ለአንድ ጊዜ (ለ30 ቀናት) ብቻ ነው!
-;
+`;
 
 // ================= 2. 15ቱ ዲፓርትመንቶች =================
 const DEPARTMENTS = [
@@ -18,6 +18,7 @@ const DEPARTMENTS = [
   "Economics", "Management", "Law",
   "Public Health HO", "Medical Laboratory", "Information Technology (IT)"
 ];
+
 // ================= 3. Telegram API Helper =================
 async function sendTelegram(token, method, body) {
   const url = "https://telegram.org" + token + "/" + method;
@@ -28,13 +29,12 @@ async function sendTelegram(token, method, body) {
   });
   return response.json();
 }
-
 function getDepartmentsKeyboard() {
   const keyboard = [];
   for (let i = 0; i < DEPARTMENTS.length; i += 2) {
-    const row = [{ text: 📚 ${DEPARTMENTS[i]} }];
+    const row = [{ text: `📚 ${DEPARTMENTS[i]}` }];
     if (DEPARTMENTS[i + 1]) {
-      row.push({ text: 📚 ${DEPARTMENTS[i + 1]} });
+      row.push({ text: `📚 ${DEPARTMENTS[i + 1]}` });
     }
     keyboard.push(row);
   }
@@ -49,21 +49,20 @@ function getDepartmentsKeyboard() {
 async function generateExamContent(apiKey, department, mode) {
   let prompt = "";
   if (mode === "question") {
-    prompt = You are an expert Ethiopian University Exit Exam and COC tutor for "${department}".
+    prompt = `You are an expert Ethiopian University Exit Exam and COC tutor for "${department}".
 Based on the official Ethiopian Exit Exam Blueprint and COC standards, generate 1 high-yield multiple-choice question (A, B, C, D) reflecting past exam patterns.
 Format clearly:
 1. Question
 2. Options (A, B, C, D)
 3. Correct Answer
 4. Short Note & Explanation (Explain why the answer is correct and summarize the key concept briefly).
-Do not use asterisks (*) or markdown symbols.;
+Do not use asterisks (*) or markdown symbols.`;
   } else {
-    prompt = You are an expert Ethiopian University Exit Exam and COC tutor for "${department}".
+    prompt = `You are an expert Ethiopian University Exit Exam and COC tutor for "${department}".
 Provide a high-yield, concise Short Note on one of the most important core competencies from the Ethiopian Exit Exam / COC Blueprint for ${department}.
-Use simple dashes (-) for bullet points and make it easy to memorize. Do not use asterisks (*) or markdown symbols.;
+Use simple dashes (-) for bullet points and make it easy to memorize. Do not use asterisks (*) or markdown symbols.`;
   }
-
-  const url = "https://googleapis.com" + apiKey;
+  const url = `https://googleapis.com{apiKey}`;
 
   try {
     const res = await fetch(url, {
@@ -106,47 +105,8 @@ export default {
           const targetUserId = parts[1];
           const receiptUniqueId = parts.slice(2).join("_");
 
-          if (env.BOT_DB) {
-            await env.BOT_DB.put(receipt_${receiptUniqueId}, "used");
-            const userRaw = await env.BOT_DB.get(user_${targetUserId});
-            const userData = userRaw ? JSON.parse(userRaw) : {};
-            const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-            const baseTime = (userData.expiresAt && userData.expiresAt > Date.now()) ? userData.expiresAt : Date.now();
-            userData.expiresAt = baseTime + thirtyDaysMs;
-            await env.BOT_DB.put(user_${targetUserId}, JSON.stringify(userData));
-          }
-
-          await sendTelegram(token, "editMessageCaption", {
-            chat_id: adminChatId,
-            message_id: messageId,
-            caption: "✅ ክፍያው ጸድቋል! ተማሪው ለ30 ቀናት ተመዝግቧል።"
-          });
-
-          await sendTelegram(token, "sendMessage", {
-            chat_id: targetUserId,
-            text: "🎉 *እንኳን ደስ አለዎት!*\n\nየ200 ብር ክፍያዎ ተረጋግጦ *ለ30 ቀናት (1 ወር)* ያለገደብ የExit Exam እና COC ጥያቄዎችን ከነ Short Note እንዲጠቀሙ ተፈቅዶልዎታል!\n\nአሁኑኑ ዲፓርትመንትዎን መርጠው መለማመድ ይጀምሩ።",
-            parse_mode: "Markdown",
-            reply_markup: getDepartmentsKeyboard()
-          });
-        } else if (data.startsWith("reject_")) {
-          const targetUserId = data.split("_")[1];
-          await sendTelegram(token, "editMessageCaption", {
-            chat_id: adminChatId,
-            message_id: messageId,
-            caption: "❌ ደረሰኙ ውድቅ ተደርጓል።"
-          });
-          await sendTelegram(token, "sendMessage", {
-            chat_id: targetUserId,
-            text: "⚠️ *የላኩት ደረሰኝ ተቀባይነት አላገኘም!*\nእባክዎ ትክክለኛ የ200 ብር ክፍያ ደረሰኝ መሆኑን አረጋግጠው በድጋሚ ይላኩ።",
-            parse_mode: "Markdown"
-          });
-        }
-        return new Response("OK", { status: 200 });
-      }
-      // 2. መልዕክቶች እና ፎቶዎች ሲላኩ
-      const msg = update.message;
-      if (!msg) return new Response("OK", { status: 200 });
-
+  
+          
       const chatId = msg.chat.id;
       const firstName = msg.from?.first_name || "ተማሪ";
 
