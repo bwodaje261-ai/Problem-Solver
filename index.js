@@ -90,4 +90,106 @@ async function askGemini(apiKey, department, topic, mode) {
     return "⚠️ የቴክኒክ ችግር ተፈጥሯል። እባክዎ ቆይተው ይሞክሩ።";
   }
 }
+// ================= 5. Cloudflare Worker Main Handler =================
+export default {
+  async fetch(request, env) {
+    if (request.method !== "POST") {
+      return new Response("Pharmaceutical Care & Exit Exam AI Bot is Active!", { status: 200 });
+    }
 
+    const token = env.TELEGRAM_TOKEN;
+    const apiKey = env.GEMINI_API_KEY;
+    const adminId = Number(env.ADMIN_ID);
+
+    try {
+      const update = await request.json();
+
+      // 1. አድሚን ደረሰኝ ሲያጸድቅ ወይም ውድቅ ሲያደርግ
+      if (update.callback_query) {
+        const query = update.callback_query;
+        const data = query.data;
+        const adminChatId = query.message.chat.id;
+        const messageId = query.message.message_id;
+
+        if (data.startsWith("approve_")) {
+          const parts = data.split("_");
+          const targetUserId = parts[1];
+          const receiptUniqueId = parts.slice(2).join("_");
+
+          if (env.BOT_DB) {
+            await env.BOT_DB.put("receipt_" + receiptUniqueId, "used");
+            const userRaw = await env.BOT_DB.get("user_" + targetUserId);
+            const userData = userRaw ? JSON.parse(userRaw) : {};
+            const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+            const baseTime = (userData.expiresAt && userData.expiresAt > Date.now()) ? userData.expiresAt : Date.now();
+            userData.expiresAt = baseTime + thirtyDaysMs;
+            await env.BOT_DB.put("user_" + targetUserId, JSON.stringify(userData));
+          }
+
+          await sendTelegram(token, "editMessageCaption", {
+            chat_id: adminChatId,
+            message_id: messageId,
+            caption: "✅ ክፍያው ጸድቋል! ተማሪው ለ30 ቀናት ተመዝግቧል።"
+          });
+
+          await sendTelegram(token, "sendMessage", {
+            chat_id: targetUserId,
+            text: "🎉 *እንኳን ደስ አለዎት!*\n\nየ200 ብር ክፍያዎ ተረጋግጦ *ለ30 ቀናት (1 ወር)* ያለገደብ የExit Exam እና COC ጥያቄዎችን ከነ Short Note እንዲጠቀሙ ተፈቅዶልዎታል!\n\nአሁኑኑ ዲፓርትመንትዎን መርጠው መለማመድ ይጀምሩ።",
+            parse_mode: "Markdown",
+            reply_markup: getDepartmentsKeyboard()
+          });
+        } else if (data.startsWith("reject_")) {
+          const targetUserId = data.split("_")[1];
+          await sendTelegram(token, "editMessageCaption", {
+            chat_id: adminChatId,
+            message_id: messageId,
+            caption: "❌ ደረሰኙ ውድቅ ተደርጓል።"
+          });
+          await sendTelegram(token, "sendMessage", {
+            chat_id: targetUserId,
+            text: "⚠️ *የላኩት ደረሰኝ ተቀባይነት አላገኘም!*\nእባክዎ ትክክለኛ የ200 ብር ክፍያ ደረሰኝ መሆኑን አረጋግጠው በድጋሚ ይላኩ።",
+            parse_mode: "Markdown"
+          });
+        }
+        return new Response("OK", { status: 200 });
+      }
+
+      // 2. መልዕክቶች እና ፎቶዎች ሲላኩ
+      const msg = update.message;
+      if (!msg) return new Response("OK", { status: 200 });
+
+      const chatId = msg.chat.id;
+      const firstName = msg.from?.first_name || "ተማሪ";
+
+      async function checkSubscription(uid) {
+        if (uid === adminId) return true;
+        if (!env.BOT_DB) return false;
+        const raw = await env.BOT_DB.get("user_" + uid);
+        if (!raw) return false;
+        const u = JSON.parse(raw);
+        return u.expiresAt && Date.now() < u.expiresAt;
+      }
+
+      if (msg.photo) {
+        const photo = msg.photo[msg.photo.length - 1];
+        const fileUniqueId = photo.file_unique_id;
+        const fileId = photo.file_id;
+
+        if (env.BOT_DB) {
+          const isUsed = await env.BOT_DB.get("receipt_" + fileUniqueId);
+          if (isUsed) {
+            await sendTelegram(token, "sendMessage", {
+              chat_id: chatId,
+              text: "❌ *ይህ ደረሰኝ ከዚህ በፊት ጥቅም ላይ ውሏል!*\nእባክዎ ትክክለኛ እና አዲስ የ200 ብር ክፍያ ደረሰኝ ይላኩ።",
+              parse_mode: "Markdown"
+            });
+            return new Response("OK", { status: 200 });
+          }
+        }
+
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: "✅ *ደረሰኝዎ በትክክል ደርሶናል!*\n\nአድሚኑ ክፍያዎን አረጋግጦ በጥቂት ደቂቃዎች ውስጥ የ1 ወር አገልግሎትዎን ይከፍትልዎታል። እባክዎ በትዕግስት ይጠብቁ።",
+          parse_mode: "Markdown"
+        });
+        
