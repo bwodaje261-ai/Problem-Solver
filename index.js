@@ -281,6 +281,7 @@ export default {
 
       // 4. የጥያቄ ወይም የማስታወሻ ቁልፍ ሲጫን
       if (text === "📝 አዲስ ጥያቄ (Exit/COC Question)" || text === "📖 አጭር ማስታወሻ (Blueprint Short Note)") {
+
         const hasAccess = await checkSubscription(chatId);
         if (!hasAccess) {
           await sendTelegram(token, "sendMessage", {
