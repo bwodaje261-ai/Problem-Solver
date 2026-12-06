@@ -176,7 +176,40 @@ export default {
           }
         }
 
-  
+            chat_id: chatId,
+          text: "✅ *ደረሰኝዎ በትክክል ደርሶናል!*\n\nአድሚኑ ክፍያዎን አረጋግጦ በጥቂት ደቂቃዎች ውስጥ የ1 ወር አገልግሎትዎን ይከፍትልዎታል። እባክዎ በትዕግስት ይጠብቁ።",
+          parse_mode: "Markdown"
+        });
+
+        const username = msg.from?.username ? `@${msg.from.username}` : "የለውም";
+        await sendTelegram(token, "sendPhoto", {
+          chat_id: adminId,
+          photo: fileId,
+          caption: `🔔 *አዲስ የክፍያ ደረሰኝ ተልኳል!*\n👤 *ተማሪ:* ${firstName} (${username})\n🆔 *User ID:* \`${chatId}\`\n💰 *መጠን:* 200 Birr`,
+          parse_mode: "Markdown",
+          reply_markup: {
+            inline_keyboard: [[
+              { text: "✅ ፍቀድ (Approve 30 Days)", callback_data: `approve_${chatId}_${fileUniqueId}` },
+              { text: "❌ ውድቅ አድርግ (Reject)", callback_data: `reject_${chatId}` }
+            ]]
+          }
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      const text = msg.text;
+      if (!text) return new Response("OK", { status: 200 });
+
+      if (text === "/start") {
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: `👋 ሰላም *${firstName}*! ወደ *Pharmaceutical Care & Exit Exam/COC AI Bot* እንኳን በደህና መጡ!\n\n🎓 በዚህ ቦት በኢትዮጵያ የExit Exam እና COC Blueprint መሰረት የተዘጋጁ፦\n✅ *ያለገደብ (Unlimited) AI ጥያቄዎች*\n✅ *አጭር እና ግልጽ ማብራሪያ (Short Notes)*\n✅ *ያለፉ ፈተናዎች (Past Papers) ይዘት* ያገኛሉ።\n\n👇 ከታች ካሉት 15 ዲፓርትመንቶች ውስጥ የእርስዎን ይምረጡ፦`,
+          parse_mode: "Markdown",
+          reply_markup: getDepartmentsKeyboard()
+        });
+        return new Response("OK", { status: 200 });
+      }
+
       
 
   
