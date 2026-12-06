@@ -61,7 +61,7 @@ function getStudyKeyboard() {
 async function askGemini(apiKey, department, topic, mode) {
   let prompt = "";
   if (mode === "question") {
-    prompt = You are an expert Ethiopian University Exit Exam and COC tutor for ${department}.  +
+    prompt = 'You are an expert Ethiopian University Exit Exam and COC tutor for ${department}.  +
       Based on the official Ethiopian Exit Exam Blueprint and COC standards, create ONE high-quality multiple-choice question about "${topic}".  +
       Format clearly:\n +
       1. Question\n +
