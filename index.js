@@ -238,8 +238,9 @@ export default {
               const daysLeft = Math.ceil((u.expiresAt - Date.now()) / (1000 * 60 * 60 * 24));
               await sendTelegram(token, "sendMessage", {
                 chat_id: chatId,
-                text: ✅ አገልግሎትዎ ንቁ (Active) ነው!\n⏳ የቀረዎት ጊዜ: *${daysLeft} ቀናት*።,
-                parse_mode: "Markdown"
+            text: "✅ አገልግሎትዎ ንቁ (Active) ነው!\n⏳ የቀረዎት ጊዜ: *" + daysLeft + " ቀናት*።",
+                
+            parse_mode: "Markdown"
               });
               return new Response("OK", { status: 200 });
             }
