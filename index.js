@@ -105,15 +105,55 @@ export default {
           const targetUserId = parts[1];
           const receiptUniqueId = parts.slice(2).join("_");
 
-  
-          
-      const chatId = msg.chat.id;
+            if (env.BOT_DB) {
+            await env.BOT_DB.put(`receipt_${receiptUniqueId}`, "used");
+            const userRaw = await env.BOT_DB.get(`user_${targetUserId}`);
+            const userData = userRaw ? JSON.parse(userRaw) : {};
+            const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+            const baseTime = (userData.expiresAt && userData.expiresAt > Date.now()) ? userData.expiresAt : Date.now();
+            userData.expiresAt = baseTime + thirtyDaysMs;
+            await env.BOT_DB.put(`user_${targetUserId}`, JSON.stringify(userData));
+          }
+
+          await sendTelegram(token, "editMessageCaption", {
+            chat_id: adminChatId,
+            message_id: messageId,
+            caption: "✅ ክፍያው ጸድቋል! ተማሪው ለ30 ቀናት ተመዝግቧል።"
+          });
+
+          await sendTelegram(token, "sendMessage", {
+            chat_id: targetUserId,
+            text: "🎉 *እንኳን ደስ አለዎት!*\n\nየ200 ብር ክፍያዎ ተረጋግጦ *ለ30 ቀናት (1 ወር)* ያለገደብ የExit Exam እና COC ጥያቄዎችን ከነ Short Note እንዲጠቀሙ ተፈቅዶልዎታል!\n\nአሁኑኑ ዲፓርትመንትዎን መርጠው መለማመድ ይጀምሩ።",
+            parse_mode: "Markdown",
+            reply_markup: getDepartmentsKeyboard()
+          });
+        } else if (data.startsWith("reject_")) {
+          const targetUserId = data.split("_")[1];
+          await sendTelegram(token, "editMessageCaption", {
+            chat_id: adminChatId,
+            message_id: messageId,
+            caption: "❌ ደረሰኙ ውድቅ ተደርጓል።"
+          });
+          await sendTelegram(token, "sendMessage", {
+            chat_id: targetUserId,
+            text: "⚠️ *የላኩት ደረሰኝ ተቀባይነት አላገኘም!*\nእባክዎ ትክክለኛ የ200 ብር ክፍያ ደረሰኝ መሆኑን አረጋግጠው በድጋሚ ይላኩ።",
+            parse_mode: "Markdown"
+          });
+        }
+        return new Response("OK", { status: 200 });
+      }
+
+      // 2. መልዕክቶች እና ፎቶዎች ሲላኩ
+      const msg = update.message;
+      if (!msg) return new Response("OK", { status: 200 });
+
+              const chatId = msg.chat.id;
       const firstName = msg.from?.first_name || "ተማሪ";
 
       async function checkSubscription(uid) {
         if (uid === adminId) return true;
         if (!env.BOT_DB) return false;
-        const raw = await env.BOT_DB.get(user_${uid});
+        const raw = await env.BOT_DB.get(`user_${uid}`);
         if (!raw) return false;
         const u = JSON.parse(raw);
         return u.expiresAt && Date.now() < u.expiresAt;
@@ -125,7 +165,7 @@ export default {
         const fileId = photo.file_id;
 
         if (env.BOT_DB) {
-          const isUsed = await env.BOT_DB.get(receipt_${fileUniqueId});
+          const isUsed = await env.BOT_DB.get(`receipt_${fileUniqueId}`);
           if (isUsed) {
             await sendTelegram(token, "sendMessage", {
               chat_id: chatId,
@@ -136,40 +176,11 @@ export default {
           }
         }
 
-        await sendTelegram(token, "sendMessage", {
-          chat_id: chatId,
-          text: "✅ *ደረሰኝዎ በትክክል ደርሶናል!*\n\nአድሚኑ ክፍያዎን አረጋግጦ በጥቂት ደቂቃዎች ውስጥ የ1 ወር አገልግሎትዎን ይከፍትልዎታል። እባክዎ በትዕግስት ይጠብቁ።",
-          parse_mode: "Markdown"
-        });
+  
+      
 
-        const username = msg.from?.username ? @${msg.from.username} : "የለውም";
-        await sendTelegram(token, "sendPhoto", {
-          chat_id: adminId,
-          photo: fileId,
-          caption: 🔔 *አዲስ የክፍያ ደረሰኝ ተልኳል!*\n👤 *ተማሪ:* ${firstName} (${username})\n🆔 *User ID:* \${chatId}\\n💰 *መጠን:* 200 Birr,
-          parse_mode: "Markdown",
-          reply_markup: {
-            inline_keyboard: [[
-              { text: "✅ ፍቀድ (Approve 30 Days)", callback_data: approve_${chatId}_${fileUniqueId} },
-              { text: "❌ ውድቅ አድርግ (Reject)", callback_data: reject_${chatId} }
-            ]]
-          }
-        });
-        return new Response("OK", { status: 200 });
-      }
-
-      const text = msg.text;
-      if (!text) return new Response("OK", { status: 200 });
-
-      if (text === "/start") {
-        await sendTelegram(token, "sendMessage", {
-          chat_id: chatId,
-          text: 👋 ሰላም *${firstName}*! ወደ *Pharmaceutical Care & Exit Exam/COC AI Bot* እንኳን በደህና መጡ!\n\n🎓 በዚህ ቦት በኢትዮጵያ የExit Exam እና COC Blueprint መሰረት የተዘጋጁ፦\n✅ *ያለገደብ (Unlimited) AI ጥያቄዎች*\n✅ *አጭር እና ግልጽ ማብራሪያ (Short Notes)*\n✅ *ያለፉ ፈተናዎች (Past Papers) ይዘት* ያገኛሉ።\n\n👇 ከታች ካሉት 15 ዲፓርትመንቶች ውስጥ የእርስዎን ይምረጡ፦,
-          parse_mode: "Markdown",
-          reply_markup: getDepartmentsKeyboard()
-        });
-        return new Response("OK", { status: 200 });
-      }
+  
+        
 
       if (text === "💳 ክፍያ ለመፈጸም (200 Birr)") {
         await sendTelegram(token, "sendMessage", {
