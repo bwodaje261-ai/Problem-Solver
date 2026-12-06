@@ -209,6 +209,55 @@ export default {
         });
         return new Response("OK", { status: 200 });
       }
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: "👇 ዲፓርትመንትዎን ይምረጡ፦",
+          reply_markup: getDepartmentsKeyboard()
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      if (text === "📝 አዲስ ጥያቄ (Exit/COC Question)" || text === "📖 አጭር ማስታወሻ (Blueprint Short Note)") {
+        const sub = await checkSubscription(chatId);
+        if (!sub) {
+          await sendTelegram(token, "sendMessage", {
+            chat_id: chatId,
+            text: "🔒 አገልግሎቱን ለመጠቀም እባክዎ የ200 ብር ክፍያ ይፈጽሙ።\n" + PAYMENT_INFO,
+            parse_mode: "Markdown"
+          });
+          return new Response("OK", { status: 200 });
+        }
+
+        let dept = "Pharmacy";
+        if (env.BOT_DB) {
+          const raw = await env.BOT_DB.get(`user_${chatId}`);
+          if (raw) {
+            const u = JSON.parse(raw);
+            if (u.department) dept = u.department;
+          }
+        }
+
+        const mode = text.includes("ጥያቄ") ? "question" : "shortnote";
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: `⏳ ለ *${dept}* በBlueprint መሰረት በመዘጋጀት ላይ ነው... እባክዎ ይጠብቁ...`,
+          parse_mode: "Markdown"
+        });
+
+        const aiResponse = await generateExamContent(apiKey, dept, mode);
+        await sendTelegram(token, "sendMessage", {
+          chat_id: chatId,
+          text: aiResponse
+        });
+        return new Response("OK", { status: 200 });
+      }
+
+      return new Response("OK", { status: 200 });
+    } catch (e) {
+      return new Response("OK", { status: 200 });
+    }
+  }
+};
 
 
     
