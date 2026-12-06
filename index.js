@@ -56,25 +56,22 @@ function getStudyKeyboard() {
     resize_keyboard: true
   };
 }
-
-// ================= 4. Gemini AI ጥያቄ እና Short Note =================
-
-  const url = "https://generativelanguage." + "https://googleapis.com" + apiKey;
-                                 
+// ============ 4. Gemini AI ጥያቄ እና Short Note ============
+async function askGemini(apiKey, department, topic, mode) {
   let prompt = "";
   if (mode === "question") {
-    prompt = 'You are an expert Ethiopian University Exit Exam and COC tutor for "' + department + '".\n' +
-      'Based on the official Ethiopian Exit Exam Blueprint and COC standards, generate 1 high-yield multiple-choice question (A, B, C, D) reflecting past exam patterns.\n' +
-      'Format clearly:\n' +
-      '1. Question\n' +
-      '2. Options (A, B, C, D)\n' +
-      '3. Correct Answer\n' +
-      '4. Short Note & Explanation (Explain why the answer is correct and summarize the key concept briefly).\n' +
-      'Do not use asterisks (*) or markdown symbols.';
+    prompt = `You are an expert Ethiopian University Exit Exam and COC tutor for ${department}. ` +
+      `Based on the official Ethiopian Exit Exam Blueprint and COC standards, create ONE high-quality multiple-choice question about "${topic}". ` +
+      `Format clearly:\n` +
+      `1. Question\n` +
+      `2. Options (A, B, C, D)\n` +
+      `3. Correct Answer\n` +
+      `4. Short Note & Explanation (Explain why the answer is correct and summarize the key concept).\n` +
+      `Do not use asterisks (*) or markdown symbols.`;
   } else {
-    prompt = 'You are an expert Ethiopian University Exit Exam and COC tutor for "' + department + '".\n' +
-      'Provide a high-yield, concise Short Note on one of the most important core competencies from the Ethiopian Exit Exam / COC Blueprint for ' + department + '.\n' +
-      'Use simple dashes (-) for bullet points and make it easy to memorize. Do not use asterisks (*) or markdown symbols.';
+    prompt = `You are an expert Ethiopian University Exit Exam and COC tutor for ${department}. ` +
+      `Provide a high-yield, concise Short Note on one of the most important concepts in "${topic}". ` +
+      `Use simple dashes (-) for bullet points and make it easy to memorize. Do not use asterisks (*).`;
   }
 
   const url = "https://googleapis.com" + apiKey;
@@ -87,12 +84,16 @@ function getStudyKeyboard() {
         contents: [{ parts: [{ text: prompt }] }]
       })
     });
+
     const data = await res.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || "⚠️ AI ምላሽ መስጠት አልቻለም። እባክዎ በድጋሚ ይሞክሩ።";
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || "⚠️ AI ምላሽ መስጠት አልቻለም። እባክዎ ቆይተው ይሞክሩ።";
   } catch (err) {
-    return "⚠️ የኔትወርክ ወይም የAI ችግር ተፈጥሯል። እባክዎ ትንሽ ቆይተው ይሞክሩ።";
+    return "⚠️ የቴክኒክ ችግር ተፈጥሯል። እባክዎ ቆይተው ይሞክሩ።";
   }
 }
+
+    // ================= 4. Gemini AI ጥያቄ እና Short Note =================
+
 
 // ================= 5. Cloudflare Worker Main Handler =================
 export default {
