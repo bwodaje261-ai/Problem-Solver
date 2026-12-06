@@ -58,13 +58,12 @@ function getStudyKeyboard() {
 }
 // ============= 4. Gemini AI ጥያቄ እና ማስታወሻ ማመንጫ =============
 async function askGemini(apiKey, department, course, mode) {
-  
     let prompt = "";
   if (mode === "question") {
     prompt = "You are an expert Ethiopian University Exit Exam tutor. Based on the official Ethiopian Ministry of Education Exit Exam curriculum for " + department + " (" + course + "), generate 1 realistic multiple-choice exam question. Format clearly:\n1. Question\n2. Options (A, B, C, D)\n3. Correct Answer\n4. Short Note & Explanation (Explain why the answer is correct clearly)\nDo not use asterisks (*) or markdown bolding.";
   } else {
     prompt = "You are an expert Ethiopian University Exit Exam tutor for " + department + " (" + course + "). Provide a high-yield, concise study note covering the most important exam concepts for this course. Use simple dashes (-) for bullet points and do not use asterisks (*) or markdown formatting.";
-  }
+  }   
   
 const url = "https://googleapis.com" + apiKey;
 
