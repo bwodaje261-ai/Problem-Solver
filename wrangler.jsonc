@@ -5,7 +5,17 @@
   "kv_namespaces": [
     {
       "binding": "BOT_DB",
-      "id": "እዚህ_ጋር_የአዲሱን_bot_KV_መታወቂያ_ቁጥር_ያስገቡ"
+      "id": "እዚህ_ጋር_የአዲሱን_bot-database_ID_ያስገቡ"
     }
-  ]
+  ],
+  "env": {
+    "preview": {
+      "kv_namespaces": [
+        {
+          "binding": "BOT_DB",
+          "id": "እዚህ_ጋር_የአዲሱን_bot-database_ID_ያስገቡ"
+        }
+      ]
+    }
+  }
 }
