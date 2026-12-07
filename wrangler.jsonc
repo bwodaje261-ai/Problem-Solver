@@ -1,21 +1,5 @@
 {
-  "name": "problem-solver-ai",
+  "name": "exam-helper-ai",
   "main": "index.js",
-  "compatibility_date": "2024-11-01",
-  "kv_namespaces": [
-    {
-      "binding": "BOT_DB",
-      "id": "እዚህ_ጋር_የአዲሱን_bot-database_ID_ያስገቡ"
-    }
-  ],
-  "env": {
-    "preview": {
-      "kv_namespaces": [
-        {
-          "binding": "BOT_DB",
-          "id": "እዚህ_ጋር_የአዲሱን_bot-database_ID_ያስገቡ"
-        }
-      ]
-    }
-  }
+  "compatibility_date": "2024-11-01"
 }
